@@ -622,7 +622,8 @@ public static partial class GameBuilder
         menus.doubleCoinsLabel = dc.GetComponentInChildren<TMP_Text>();
 
         // Faixa do evento de Natal (acima do seletor de pista); toque mostra a Picape do Noel.
-        var ev = Place(NewRect("EventBar"), ui, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 640), new Vector2(940, 110));
+        // Largura 700: não pode ficar embaixo das setas (em telas 16:10 elas descem até a faixa).
+        var ev = Place(NewRect("EventBar"), ui, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 640), new Vector2(700, 110));
         var evImg = ev.gameObject.AddComponent<Image>();
         evImg.sprite = roundSprite;
         evImg.type = Image.Type.Sliced;
@@ -630,8 +631,11 @@ public static partial class GameBuilder
         var evButton = ev.gameObject.AddComponent<Button>();
         UnityEventTools.AddPersistentListener(evButton.onClick, menus.ShowEventCar);
         menus.eventText = Text(ev, "Label", "NATAL", 30, TextAlignmentOptions.Center, Color.white,
-            new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(900, 56), new Vector2(0.5f, 1));
-        menus.eventFill = Bar(ev, "Progress", new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(860, 24), new Color(0f, 0f, 0f, 0.35f), new Color(0.3f, 0.95f, 0.45f));
+            new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(670, 56), new Vector2(0.5f, 1));
+        menus.eventText.enableAutoSizing = true;
+        menus.eventText.fontSizeMin = 18;
+        menus.eventText.fontSizeMax = 30;
+        menus.eventFill = Bar(ev, "Progress", new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(640, 24), new Color(0f, 0f, 0f, 0.35f), new Color(0.3f, 0.95f, 0.45f));
         menus.eventRoot = ev.gameObject;
 
         // Aviso flutuante ("+230 MOEDAS!"), acima de todos os painéis.
