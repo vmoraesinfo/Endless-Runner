@@ -126,6 +126,8 @@ public class GameManager : MonoBehaviour
     public int RunNumber { get; private set; }
     public const int WelcomeGift = 150;
     int welcomeBonus;
+    /// <summary>Recorde antes desta partida: jogador antigo (com recorde) não ganha o presente de boas-vindas.</summary>
+    int bestAtStart;
     public int WelcomeBonus => welcomeBonus;
 
     // ---------- Turbinar a largada (gasta moedas na tela inicial) ----------
@@ -243,6 +245,7 @@ public class GameManager : MonoBehaviour
         ui.ShowHud();
         Sfx.I.Click();
         RunNumber = NativeShare.CountRun();
+        bestAtStart = SaveData.BestScore;
         // Primeiras 3 partidas: trânsito mais espaçado, para o jogador pegar o jeito (1 → 0,67 → 0,33 → 0).
         traffic.beginnerEase = RunNumber <= 3 ? (4 - RunNumber) / 3f : 0f;
         nextEventAt = Random.Range(450f, 650f);
@@ -593,7 +596,7 @@ public class GameManager : MonoBehaviour
     /// <summary>Presente de boas-vindas na primeira batida de quem acabou de instalar: dá para comprar o 2º carro na hora.</summary>
     void GiveWelcomeGift()
     {
-        if (PlayerPrefs.GetInt("welcome_gift", 0) == 1 || RunNumber > 3) return;
+        if (PlayerPrefs.GetInt("welcome_gift", 0) == 1 || RunNumber > 3 || bestAtStart > 0) return;
         PlayerPrefs.SetInt("welcome_gift", 1);
         SaveData.Coins += WelcomeGift;
         welcomeBonus = WelcomeGift;
