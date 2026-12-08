@@ -69,8 +69,26 @@ public class GarageMenus : MonoBehaviour
         RefreshBadge();
     }
 
+    CanvasGroup eventGroup;
+
+    /// <summary>
+    /// A faixa do Natal fica no mesmo lugar da barra "Próximo carro" e as duas se revezam a cada 4 s
+    /// (antes a faixa ficava em cima do carro e das setas em telas 16:10).
+    /// </summary>
+    void AlternateEventBar()
+    {
+        if (eventRoot == null || !eventRoot.activeSelf) return;
+        if (eventGroup == null) eventGroup = eventRoot.GetComponent<CanvasGroup>();
+        if (eventGroup == null) eventGroup = eventRoot.AddComponent<CanvasGroup>();
+        bool nextCarShown = garage != null && garage.nextCarRoot != null && garage.nextCarRoot.activeSelf;
+        bool showEvent = !nextCarShown || Time.unscaledTime % 8f < 4f;
+        eventGroup.alpha = Mathf.MoveTowards(eventGroup.alpha, showEvent ? 1f : 0f, Time.unscaledDeltaTime * 4f);
+        eventGroup.blocksRaycasts = eventGroup.interactable = eventGroup.alpha > 0.5f;
+    }
+
     void Update()
     {
+        AlternateEventBar();
         if (Time.unscaledTime < nextTick) return;
         nextTick = Time.unscaledTime + 0.5f;
         RefreshTimers();

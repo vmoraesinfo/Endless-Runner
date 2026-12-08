@@ -71,6 +71,14 @@ public class TrafficSpawner : MonoBehaviour
     public float coinSpacing = 2.6f;
     [Range(0f, 1f)] public float pickupChance = 0.07f;
 
+    [Header("Ajustes da partida (GameManager)")]
+    [Tooltip("1 = primeira partida (trânsito bem mais espaçado), 0 = normal.")]
+    public float beginnerEase;
+    [Tooltip("Evento Hora do Rush: chance extra de fileira com 2 faixas fechadas.")]
+    public float eventTwoLaneBonus;
+    [Tooltip("Evento Chuva de moedas: chance de linha de moedas (negativo = usa o normal).")]
+    public float eventCoinChance = -1f;
+
     /// <summary>Disparado quando uma fileira passa pelo jogador. O float é a menor distância lateral até um carro dela.</summary>
     public event Action<Row, float> RowPassed;
 
@@ -137,7 +145,7 @@ public class TrafficSpawner : MonoBehaviour
             if (rows[i].Z < playerZ - despawnBehind) Recycle(i);
         }
 
-        float reaction = Mathf.Lerp(reactionTimeEasy, reactionTimeHard, difficulty);
+        float reaction = Mathf.Lerp(reactionTimeEasy, reactionTimeHard, difficulty) * (1f + 0.35f * beginnerEase);
         while (rows.Count == 0 || rows[rows.Count - 1].Z < playerZ + spawnAhead)
             SpawnRow(playerZ, relSpeed, reaction, difficulty);
     }
@@ -152,7 +160,7 @@ public class TrafficSpawner : MonoBehaviour
         row.changer = null;
 
         int lanes = PlayerController.LaneCount;
-        float twoChance = Mathf.Lerp(twoLaneChanceEasy, twoLaneChanceHard, difficulty);
+        float twoChance = Mathf.Clamp01(Mathf.Lerp(twoLaneChanceEasy, twoLaneChanceHard, difficulty) * (1f - 0.6f * beginnerEase) + eventTwoLaneBonus);
         int blockedCount = Random.value < twoChance ? 2 : 1;
 
         for (int l = 0; l < lanes; l++) row.blocked[l] = false;
@@ -228,7 +236,8 @@ public class TrafficSpawner : MonoBehaviour
                 if (!row.blocked[l] && l != row.toLane) rewardLane = l;
         }
 
-        if (pickupPrefabs != null && pickupPrefabs.Length > 0 && Random.value < pickupChance)
+        bool coinRain = eventCoinChance >= 0f;
+        if (!coinRain && pickupPrefabs != null && pickupPrefabs.Length > 0 && Random.value < pickupChance)
         {
             var pickup = TakePickup(pickupPrefabs[Random.Range(0, pickupPrefabs.Length)]);
             pickup.transform.SetParent(row.root, false);
@@ -236,7 +245,7 @@ public class TrafficSpawner : MonoBehaviour
             pickup.gameObject.SetActive(true);
             row.pickups.Add(pickup);
         }
-        else if (coinPrefab != null && Random.value < coinLineChance)
+        else if (coinPrefab != null && Random.value < (coinRain ? eventCoinChance : coinLineChance))
         {
             // Moedas na faixa livre, no espaço livre entre a fileira anterior e esta.
             float start = -gap + prevHalf + 1.5f;

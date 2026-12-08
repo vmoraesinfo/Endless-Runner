@@ -28,6 +28,7 @@ public static class SmokeTest
     static bool earlyShot;
     static bool garageLockedShot;
     static bool nitroShot;
+    static bool eventShot, eventChecked, nightShot;
     static bool cityShot;
     static bool cinematicShot;
     static int crashFrames;
@@ -248,6 +249,14 @@ public static class SmokeTest
                 if (gm == null || StepTime < 3f) return;
                 if (gm.State != GameState.Ready) Fail("Corrida deveria começar em Ready");
                 if (!Mathf.Approximately(gm.nitroDuration, Upgrades.NitroDuration(1))) Fail($"Melhoria de nitro não aplicada (duração {gm.nitroDuration})");
+                // Turbinar a largada: compra escudo e turbo com moedas (a tela inicial mostra os botões ATIVO).
+                if (SaveData.Coins < 600) SaveData.Coins += 600;
+                int coinsBeforeBoost = SaveData.Coins;
+                gm.BuyStartShield();
+                gm.BuyStartTurbo();
+                if (!gm.StartBoostBought(GameManager.StartBoost.Shield) || !gm.StartBoostBought(GameManager.StartBoost.Turbo)) Fail("Compra de turbinar a largada falhou");
+                if (SaveData.Coins != coinsBeforeBoost - GameManager.StartBoostPrices[0] - GameManager.StartBoostPrices[2]) Fail($"Turbinar a largada cobrou errado ({coinsBeforeBoost} -> {SaveData.Coins})");
+                coinsBeforeRun = SaveData.Coins; // depois de gastar na largada
                 BeginCapture("04_start");
                 Next();
                 break;
@@ -258,6 +267,9 @@ public static class SmokeTest
                 pilot.traffic = gm.traffic;
                 gm.StartRun();
                 if (gm.State != GameState.Running) Fail("StartRun não iniciou a corrida");
+                if (!gm.ShieldActive) Fail("Escudo da largada não foi aplicado");
+                if (!gm.NitroActive) Fail("Largada turbo não disparou o nitro");
+                Log($"Partida número {gm.RunNumber}, facilidade de iniciante {gm.traffic.beginnerEase:0.00}");
                 Next();
                 break;
 
@@ -271,6 +283,15 @@ public static class SmokeTest
                 }
                 if (!earlyShot && StepTime > 4f) { earlyShot = true; BeginCapture("05_run_early"); return; }
                 if (!nitroShot && gm.NitroActive) { nitroShot = true; BeginCapture("06_nitro"); return; }
+                if (!eventShot && gm.CurrentEvent != GameManager.RunEvent.None && StepTime > 2f) { eventShot = true; Log($"Evento: {gm.CurrentEvent} aos {gm.Distance:F0} m"); BeginCapture("06b_event_" + gm.CurrentEvent); return; }
+                if (!eventChecked && StepTime > 30f)
+                {
+                    eventChecked = true;
+                    if (gm.EventsStarted == 0) Fail($"Nenhum evento (rush/moedas/noite) em 30s ({gm.Distance:F0} m)");
+                    // Garante uma foto da Noite para conferir o visual.
+                    gm.StartEvent(GameManager.RunEvent.Night);
+                }
+                if (eventChecked && !nightShot && StepTime > 33f) { nightShot = true; BeginCapture("06c_night"); return; }
                 if (StepTime < 45f) return;
                 Log($"45s de corrida: {gm.Score} pts, {gm.Distance:F0} m, moedas {gm.RunCoins}, raspões {gm.NearMisses}, nitros {gm.NitrosUsed}, combo máx x{gm.BestMultiplier:0.#}, velocidade {gm.Speed:F1} m/s");
                 if (gm.NearMisses == 0) Fail("Nenhum raspão em 45s desviando em cima da hora");
@@ -306,7 +327,7 @@ public static class SmokeTest
                 if (Season.ChristmasActive && gm.RunCoins > 0 && gm.RunGifts == 0) Fail("Natal ativo mas nenhum presente contado");
                 if (Season.ChristmasActive && Season.Gifts != gm.RunGifts) Fail("Presentes da corrida não foram somados ao evento");
                 if (SaveData.BestScore != gm.Score) Fail("Recorde não foi salvo");
-                if (SaveData.Coins != coinsBeforeRun + gm.RunCoins) Fail("Moedas da corrida não foram guardadas");
+                if (SaveData.Coins != coinsBeforeRun + gm.RunCoins + gm.WelcomeBonus) Fail($"Moedas da corrida não foram guardadas ({coinsBeforeRun} + {gm.RunCoins} + boas-vindas {gm.WelcomeBonus} != {SaveData.Coins})");
                 bool anyProgress = false;
                 foreach (var mi in Missions.Active) if (mi.progress > 0) anyProgress = true;
                 if (!anyProgress) Fail("Nenhuma missão recebeu progresso");

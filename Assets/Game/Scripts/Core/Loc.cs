@@ -240,6 +240,24 @@ public static class Loc
         ["ENTARDECER"] = ("SUNSET", "ATARDECER"),
         ["CIDADE À NOITE"] = ("CITY AT NIGHT", "CIUDAD DE NOCHE"),
 
+        // ---------- Largada, eventos e boas-vindas ----------
+        ["TURBINE A LARGADA   <color=#FFD633>(você tem {0:N0} moedas)</color>"] = ("BOOST YOUR START   <color=#FFD633>(you have {0:N0} coins)</color>", "MEJORA TU SALIDA   <color=#FFD633>(tienes {0:N0} monedas)</color>"),
+        ["TURBO"] = ("TURBO", "TURBO"),
+        ["ATIVO!"] = ("ACTIVE!", "¡ACTIVO!"),
+        ["moedas"] = ("coins", "monedas"),
+        ["MOEDAS INSUFICIENTES"] = ("NOT ENOUGH COINS", "MONEDAS INSUFICIENTES"),
+        ["LARGADA TURBO!"] = ("TURBO START!", "¡SALIDA TURBO!"),
+        ["HORA DO RUSH!"] = ("RUSH HOUR!", "¡HORA PICO!"),
+        ["trânsito pesado = pontos x2"] = ("heavy traffic = points x2", "tráfico pesado = puntos x2"),
+        ["CHUVA DE MOEDAS!"] = ("COIN RAIN!", "¡LLUVIA DE MONEDAS!"),
+        ["NOITE!"] = ("NIGHT!", "¡NOCHE!"),
+        ["pegue tudo!"] = ("grab them all!", "¡agárralas todas!"),
+        ["pontos x1,5 no escuro"] = ("points x1.5 in the dark", "puntos x1,5 en la oscuridad"),
+        ["RUSH {0}s"] = ("RUSH {0}s", "PICO {0}s"),
+        ["MOEDAS {0}s"] = ("COINS {0}s", "MONEDAS {0}s"),
+        ["NOITE {0}s"] = ("NIGHT {0}s", "NOCHE {0}s"),
+        ["+{0} DE BOAS-VINDAS!"] = ("+{0} WELCOME GIFT!", "¡+{0} DE BIENVENIDA!"),
+
         // ---------- Carros ----------
         ["Esportivo Neon"] = ("Neon Sport", "Deportivo Neón"),
         ["Monster Polícia"] = ("Police Monster", "Monster Policía"),

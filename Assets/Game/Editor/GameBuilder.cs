@@ -621,21 +621,22 @@ public static partial class GameBuilder
         menus.doubleCoinsButton = dc;
         menus.doubleCoinsLabel = dc.GetComponentInChildren<TMP_Text>();
 
-        // Faixa do evento de Natal (acima do seletor de pista); toque mostra a Picape do Noel.
-        // Largura 700: não pode ficar embaixo das setas (em telas 16:10 elas descem até a faixa).
-        var ev = Place(NewRect("EventBar"), ui, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 640), new Vector2(700, 110));
+        // Faixa do evento de Natal: no mesmo lugar da barra "Próximo carro", revezando com ela (GarageMenus).
+        // Fica no alto para não cobrir o carro nem as setas. Toque mostra a Picape do Noel.
+        var ev = Place(NewRect("EventBar"), ui, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -640), new Vector2(880, 100));
+        ev.gameObject.AddComponent<CanvasGroup>();
         var evImg = ev.gameObject.AddComponent<Image>();
         evImg.sprite = roundSprite;
         evImg.type = Image.Type.Sliced;
-        evImg.color = new Color(0.7f, 0.1f, 0.15f, 0.92f);
+        evImg.color = new Color(0.62f, 0.08f, 0.13f, 1f);
         var evButton = ev.gameObject.AddComponent<Button>();
         UnityEventTools.AddPersistentListener(evButton.onClick, menus.ShowEventCar);
         menus.eventText = Text(ev, "Label", "NATAL", 30, TextAlignmentOptions.Center, Color.white,
-            new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(670, 56), new Vector2(0.5f, 1));
+            new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(860, 50), new Vector2(0.5f, 1));
         menus.eventText.enableAutoSizing = true;
         menus.eventText.fontSizeMin = 18;
         menus.eventText.fontSizeMax = 30;
-        menus.eventFill = Bar(ev, "Progress", new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(640, 24), new Color(0f, 0f, 0f, 0.35f), new Color(0.3f, 0.95f, 0.45f));
+        menus.eventFill = Bar(ev, "Progress", new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(820, 26), new Color(0f, 0f, 0f, 0.35f), new Color(0.3f, 0.95f, 0.45f));
         menus.eventRoot = ev.gameObject;
 
         // Aviso flutuante ("+230 MOEDAS!"), acima de todos os painéis.
@@ -862,7 +863,11 @@ public static partial class GameBuilder
         // Narrador do combo ("INSANO!") e clarão da câmera lenta.
         ui.announcer = Text(hud, "Announcer", "INSANO!", 150, TextAlignmentOptions.Center, Gold,
             new Vector2(0.5f, 0.78f), new Vector2(0.5f, 0.78f), Vector2.zero, new Vector2(1000, 220));
-        ui.announcer.enableAutoSizing = false;
+        // Cabe numa linha: textos longos ("CHUVA DE MOEDAS!") diminuem em vez de quebrar.
+        ui.announcer.enableAutoSizing = true;
+        ui.announcer.fontSizeMin = 50;
+        ui.announcer.fontSizeMax = 150;
+        ui.announcer.textWrappingMode = TextWrappingModes.NoWrap;
         ui.announcer.fontStyle = FontStyles.Italic;
         ui.announcer.gameObject.SetActive(false);
         var flashRt = Stretch(NewRect("Flash"), canvasGo.transform);
@@ -870,6 +875,14 @@ public static partial class GameBuilder
         ui.flash.raycastTarget = false;
         ui.flash.color = new Color(1f, 1f, 1f, 0f);
         flashRt.gameObject.SetActive(false);
+
+        // Evento Noite: filtro azul-escuro atrás de toda a interface (só a pista escurece).
+        var nightRt = Stretch(NewRect("NightOverlay"), canvasGo.transform);
+        nightRt.SetAsFirstSibling();
+        ui.nightOverlay = nightRt.gameObject.AddComponent<Image>();
+        ui.nightOverlay.raycastTarget = false;
+        ui.nightOverlay.color = new Color(0.02f, 0.04f, 0.16f, 0f);
+        nightRt.gameObject.SetActive(false);
 
         // Início
         var start = Stretch(NewRect("StartPanel"), safe);
@@ -891,6 +904,21 @@ public static partial class GameBuilder
             TextAlignmentOptions.Center, Color.white, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-180, -30));
         ui.tutorialHint = hint.gameObject;
         Button(start, "GarageButton", "GARAGEM", Blue, bottom, new Vector2(0, 170), new Vector2(420, 120), 46, gm.GoToGarage);
+
+        // Turbinar a largada: gasta moedas antes de começar (escudo, ímã, nitro na largada).
+        ui.startBoostTitle = Text(start, "BoostTitle", "TURBINE A LARGADA", 34, TextAlignmentOptions.Center, Color.white,
+            bottom, bottom, new Vector2(0, 560), new Vector2(1000, 60));
+        UnityAction[] boostActions = { gm.BuyStartShield, gm.BuyStartMagnet, gm.BuyStartTurbo };
+        Color[] boostColors = { new Color(0.25f, 0.5f, 0.85f), new Color(0.8f, 0.3f, 0.3f), new Color(0.95f, 0.5f, 0.12f) };
+        string[] boostNames = { "StartShield", "StartMagnet", "StartTurbo" };
+        ui.startBoostButtons = new Button[3];
+        ui.startBoostLabels = new TMP_Text[3];
+        for (int i = 0; i < 3; i++)
+        {
+            var b = Button(start, boostNames[i], "", boostColors[i], bottom, new Vector2((i - 1) * 310, 410), new Vector2(290, 190), 40, boostActions[i]);
+            ui.startBoostButtons[i] = b;
+            ui.startBoostLabels[i] = b.GetComponentInChildren<TMP_Text>();
+        }
 
         // Pausa
         var pause = Stretch(NewRect("PausePanel"), safe.parent);

@@ -10,11 +10,14 @@ public class CameraFollow : MonoBehaviour
     [Range(0f, 1f)] public float followX = 0.55f;
     public float smoothX = 8f;
     public float baseFov = 60f;
-    public float maxFov = 72f;
+    public float maxFov = 77f;
     public float boostFov = 12f;
 
     [Tooltip("Linhas de velocidade ligadas durante o nitro (opcional).")]
     public ParticleSystem speedLines;
+    [Tooltip("Tremida leve da câmera em alta velocidade (metros).")]
+    public float speedRumble = 0.045f;
+    float linesRate = -1f;
 
     Camera cam;
     float x;
@@ -32,12 +35,21 @@ public class CameraFollow : MonoBehaviour
     /// <summary>speed01: 0 = velocidade inicial, 1 = máxima.</summary>
     public void SetSpeed01(float value) => speed01 = value;
 
-    public void SetBoost(bool on)
+    public void SetBoost(bool on) => boost = on;
+
+    /// <summary>
+    /// Linhas de velocidade: cheias no nitro e, sem nitro, aparecendo aos poucos a partir de 40% da velocidade máxima
+    /// (sensação de velocidade crescente ao longo da corrida).
+    /// </summary>
+    void UpdateSpeedLines()
     {
-        boost = on;
         if (speedLines == null) return;
-        if (on) speedLines.Play();
-        else speedLines.Stop();
+        var em = speedLines.emission;
+        if (linesRate < 0f) linesRate = em.rateOverTimeMultiplier;
+        float k = boost ? 1f : Mathf.InverseLerp(0.4f, 1f, speed01) * 0.45f;
+        em.rateOverTimeMultiplier = linesRate * k;
+        if (k > 0.01f && !speedLines.isPlaying) speedLines.Play();
+        else if (k <= 0.01f && speedLines.isPlaying) speedLines.Stop();
     }
 
     /// <summary>Pequeno "soco" de FOV, usado no raspão.</summary>
@@ -57,6 +69,7 @@ public class CameraFollow : MonoBehaviour
     public void StartOrbit()
     {
         orbiting = true;
+        if (speedLines != null) speedLines.Stop();
         orbitAngle = 0f;
         orbitBlend = 0f;
     }
@@ -81,6 +94,7 @@ public class CameraFollow : MonoBehaviour
         }
 
         kick = Mathf.MoveTowards(kick, 0f, Time.unscaledDeltaTime * 20f);
+        UpdateSpeedLines();
         if (cam != null)
         {
             float fov = Mathf.Lerp(baseFov, maxFov, speed01) + (boost ? boostFov : 0f) + kick;
@@ -90,6 +104,14 @@ public class CameraFollow : MonoBehaviour
         x = Mathf.Lerp(x, target.position.x * followX, smoothX * Time.deltaTime);
         Vector3 basePos = new Vector3(x, target.position.y, target.position.z);
         Vector3 pos = basePos + offset;
+
+        // Vibração sutil que cresce com a velocidade (o carro "treme" de tão rápido).
+        float rumble = speedRumble * (boost ? 1.6f : Mathf.InverseLerp(0.3f, 1f, speed01));
+        if (rumble > 0f)
+        {
+            float t = Time.time * 23f;
+            pos += new Vector3(Mathf.PerlinNoise(t, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, t) - 0.5f, 0f) * (2f * rumble);
+        }
 
         if (shakeTime > 0f)
         {

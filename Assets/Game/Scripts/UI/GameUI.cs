@@ -15,6 +15,8 @@ public class GameUI : MonoBehaviour
         /// <summary>Evento de Natal: presentes da corrida, total do evento (-1 = fora do evento) e se liberou o carro.</summary>
         public int gifts, giftTotal;
         public bool giftCarUnlocked;
+        /// <summary>Moedas do presente de boas-vindas (0 = nenhum).</summary>
+        public int welcomeBonus;
     }
 
     [Header("Emoção")]
@@ -31,6 +33,12 @@ public class GameUI : MonoBehaviour
     [Header("Início")]
     public TMP_Text startBestText;
     public GameObject tutorialHint;
+    [Tooltip("Turbinar a largada: botões Escudo, Ímã e Turbo e seus textos.")]
+    public Button[] startBoostButtons;
+    public TMP_Text[] startBoostLabels;
+    public TMP_Text startBoostTitle;
+    [Tooltip("Filtro escuro do evento Noite (atrás do HUD).")]
+    public Image nightOverlay;
 
     [Header("HUD")]
     public TMP_Text scoreText;
@@ -76,6 +84,46 @@ public class GameUI : MonoBehaviour
         tutorialHint.SetActive(showTutorial);
     }
 
+    static readonly string[] StartBoostNames = { "ESCUDO", "ÍMÃ", "TURBO" };
+
+    /// <summary>Botões "turbinar a largada": preço, ATIVO quando comprado e apagado sem saldo.</summary>
+    public void RefreshStartBoosts(bool[] bought, int[] prices, int coins)
+    {
+        if (startBoostButtons == null) return;
+        if (startBoostTitle != null) startBoostTitle.text = Loc.F("TURBINE A LARGADA   <color=#FFD633>(você tem {0:N0} moedas)</color>", coins);
+        for (int i = 0; i < startBoostButtons.Length && i < prices.Length; i++)
+        {
+            string name = Loc.T(StartBoostNames[i]);
+            startBoostLabels[i].text = bought[i]
+                ? $"{name}\n<color=#7CFC8A>{Loc.T("ATIVO!")}</color>"
+                : $"{name}\n<color=#FFD633>{prices[i]}</color> <size=70%>{Loc.T("moedas")}</size>";
+            startBoostButtons[i].interactable = !bought[i] && coins >= prices[i];
+        }
+    }
+
+    Coroutine nightRoutine;
+
+    /// <summary>Evento Noite: escurece a pista (filtro atrás do HUD) com transição suave.</summary>
+    public void SetNight(bool on)
+    {
+        if (nightOverlay == null || !isActiveAndEnabled) return;
+        if (nightRoutine != null) StopCoroutine(nightRoutine);
+        nightRoutine = StartCoroutine(NightRoutine(on ? 0.55f : 0f));
+    }
+
+    IEnumerator NightRoutine(float target)
+    {
+        nightOverlay.gameObject.SetActive(true);
+        var c = nightOverlay.color;
+        while (!Mathf.Approximately(c.a, target))
+        {
+            c.a = Mathf.MoveTowards(c.a, target, Time.unscaledDeltaTime * 0.6f);
+            nightOverlay.color = c;
+            yield return null;
+        }
+        if (target <= 0f) nightOverlay.gameObject.SetActive(false);
+    }
+
     public void ShowHud() => SetOnly(hudPanel);
 
     public void ShowPause(bool vibration, bool sound)
@@ -93,7 +141,8 @@ public class GameUI : MonoBehaviour
         goScoreText.text = $"{info.score:N0}";
         goBestText.text = Loc.F("RECORDE: {0:N0}", info.best);
         goNewBest.SetActive(info.newBest);
-        goCoinsText.text = Loc.F("+{0} moedas", info.coins);
+        goCoinsText.text = Loc.F("+{0} moedas", info.coins)
+            + (info.welcomeBonus > 0 ? "  <size=65%><color=#7CFC8A>" + Loc.F("+{0} DE BOAS-VINDAS!", info.welcomeBonus) + "</color></size>" : "");
         goStatsText.text = Loc.F("{0:N0} m   |   {1} raspões   |   combo x{2:0.#}", info.distance, info.nearMisses, info.bestMultiplier);
         reviveButton.SetActive(info.canRevive);
         doubleButton.SetActive(info.canDouble);
@@ -136,17 +185,19 @@ public class GameUI : MonoBehaviour
     }
 
     /// <summary>Narrador do combo: palavra grande que entra girando e some ("INSANO!").</summary>
-    public void Announce(string text, Color color)
+    public void Announce(string text, Color color, string subtitle = "")
     {
         if (announcer == null) return;
         if (announceRoutine != null) StopCoroutine(announceRoutine);
-        announceRoutine = StartCoroutine(AnnounceRoutine(text, color));
+        string full = Loc.T(text);
+        if (!string.IsNullOrEmpty(subtitle)) full += "\n<size=32%>" + Loc.T(subtitle) + "</size>";
+        announceRoutine = StartCoroutine(AnnounceRoutine(full, color));
     }
 
     IEnumerator AnnounceRoutine(string text, Color color)
     {
         announcer.gameObject.SetActive(true);
-        announcer.text = Loc.T(text);
+        announcer.text = text;
         var rt = announcer.rectTransform;
         float t = 0f;
         const float duration = 1.1f;
@@ -190,7 +241,7 @@ public class GameUI : MonoBehaviour
         nitroLabel.text = Loc.T(active ? "NITRO!" : ready ? "NITRO PRONTO" : "NITRO");
     }
 
-    public void UpdatePowerUps(float magnetSeconds, int shieldCharges)
+    public void UpdatePowerUps(float magnetSeconds, int shieldCharges, string eventLabel = "")
     {
         if (Time.unscaledTime >= nextDoubleCheck)
         {
@@ -200,6 +251,7 @@ public class GameUI : MonoBehaviour
         string text = doubleActive ? "<color=#FFD633>" + Loc.T("2X MOEDAS") + "</color>" : "";
         if (magnetSeconds > 0f) text += (text.Length > 0 ? "   " : "") + Loc.F("ÍMÃ {0}s", Mathf.CeilToInt(magnetSeconds));
         if (shieldCharges > 0) text += (text.Length > 0 ? "   " : "") + (shieldCharges > 1 ? Loc.F("ESCUDO x{0}", shieldCharges) : Loc.T("ESCUDO"));
+        if (!string.IsNullOrEmpty(eventLabel)) text += (text.Length > 0 ? "   " : "") + "<color=#FF9A40>" + eventLabel + "</color>";
         if (powerUpText.text != text) powerUpText.text = text;
     }
 

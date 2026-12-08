@@ -121,6 +121,28 @@ public class GameManager : MonoBehaviour
     int reportedCoins, reportedNitros;
     bool reportedRun;
 
+    // ---------- Primeiras partidas ----------
+    /// <summary>Número desta partida desde a instalação (1 = primeira).</summary>
+    public int RunNumber { get; private set; }
+    public const int WelcomeGift = 150;
+    int welcomeBonus;
+    public int WelcomeBonus => welcomeBonus;
+
+    // ---------- Turbinar a largada (gasta moedas na tela inicial) ----------
+    public enum StartBoost { Shield, Magnet, Turbo }
+    public static readonly int[] StartBoostPrices = { 150, 100, 250 };
+    readonly bool[] startBoosts = new bool[3];
+    public bool StartBoostBought(StartBoost b) => startBoosts[(int)b];
+
+    // ---------- Eventos durante a corrida ----------
+    public enum RunEvent { None = -1, Rush, CoinRain, Night }
+    public RunEvent CurrentEvent { get; private set; } = RunEvent.None;
+    public int EventsStarted { get; private set; }
+    public float eventSeconds = 14f;
+    float eventTimeLeft;
+    float nextEventAt;
+    float EventScoreFactor => CurrentEvent == RunEvent.Rush ? 2f : CurrentEvent == RunEvent.Night ? 1.5f : 1f;
+
     void Awake()
     {
         Instance = this;
@@ -175,6 +197,7 @@ public class GameManager : MonoBehaviour
         ui.UpdateCombo(1f, 0f);
         ui.UpdateNitro(0f, false, false);
         ui.UpdatePowerUps(0f, 0);
+        ui.RefreshStartBoosts(startBoosts, StartBoostPrices, SaveData.Coins);
         AdsManager.Instance.HideBanner();
         Sfx.ApplyVolume();
         Music.PlayRace();
@@ -198,7 +221,8 @@ public class GameManager : MonoBehaviour
         BaseSpeed = Mathf.Min(maxSpeed, BaseSpeed + acceleration * dt);
         float step = Speed * dt;
         player.MoveForward(step);
-        points += step * Multiplier;
+        points += step * Multiplier * EventScoreFactor;
+        UpdateEvent(dt);
         traffic.Tick(dt, Speed, Difficulty);
         cameraFollow.SetSpeed01(Difficulty);
         if (biomes != null) biomes.UpdateDistance(Distance);
@@ -218,11 +242,113 @@ public class GameManager : MonoBehaviour
         player.InputEnabled = true;
         ui.ShowHud();
         Sfx.I.Click();
-        NativeShare.CountRun();
+        RunNumber = NativeShare.CountRun();
+        // Primeiras 3 partidas: trânsito mais espaçado, para o jogador pegar o jeito (1 → 0,67 → 0,33 → 0).
+        traffic.beginnerEase = RunNumber <= 3 ? (4 - RunNumber) / 3f : 0f;
+        nextEventAt = Random.Range(450f, 650f);
+        ApplyStartBoosts();
         if (Boosts.DoubleActive) ui.Popup("2X MOEDAS ATIVO!", Boosts.Clock(Boosts.DoubleLeft), new Color(1f, 0.85f, 0.2f), 0.9f);
         else if (Season.ChristmasActive) ui.Popup("FELIZ NATAL!", "pegue os presentes", new Color(1f, 0.4f, 0.4f), 0.9f);
-        Telemetry.Log("run_start", ("map", Map?.id ?? "rodovia"), ("car", SaveData.SelectedCar));
+        Telemetry.Log("run_start", ("map", Map?.id ?? "rodovia"), ("car", SaveData.SelectedCar), ("run", RunNumber));
     }
+
+    // ---------- Turbinar a largada ----------
+
+    public void BuyStartShield() => BuyStartBoost(StartBoost.Shield);
+    public void BuyStartMagnet() => BuyStartBoost(StartBoost.Magnet);
+    public void BuyStartTurbo() => BuyStartBoost(StartBoost.Turbo);
+
+    public void BuyStartBoost(StartBoost b)
+    {
+        int i = (int)b;
+        if (State != GameState.Ready || startBoosts[i]) return;
+        if (!SaveData.TrySpend(StartBoostPrices[i]))
+        {
+            Sfx.I.Click();
+            ui.Popup("MOEDAS INSUFICIENTES", "", new Color(1f, 0.45f, 0.4f), 0.8f);
+            return;
+        }
+        startBoosts[i] = true;
+        Sfx.I.PowerUp();
+        Telemetry.Log("start_boost", ("boost", b.ToString()), ("price", StartBoostPrices[i]));
+        ui.RefreshStartBoosts(startBoosts, StartBoostPrices, SaveData.Coins);
+    }
+
+    void ApplyStartBoosts()
+    {
+        if (startBoosts[(int)StartBoost.Shield])
+        {
+            ShieldCharges = Upgrades.ShieldCharges(Upgrades.Level(UpgradeType.Shield));
+            player.SetShield(true);
+        }
+        if (startBoosts[(int)StartBoost.Magnet]) MagnetTime = magnetDuration + 10f;
+        if (startBoosts[(int)StartBoost.Turbo])
+        {
+            // Largada turbo: nitro cheio disparado na hora e mais longo que o normal.
+            Nitro01 = 1f;
+            TryNitro();
+            nitroTimer += 3f;
+            ui.Announce("LARGADA TURBO!", new Color(0.4f, 0.85f, 1f));
+        }
+    }
+
+    // ---------- Eventos da corrida ----------
+
+    void UpdateEvent(float dt)
+    {
+        if (CurrentEvent != RunEvent.None)
+        {
+            eventTimeLeft -= dt;
+            if (eventTimeLeft <= 0f) EndEvent();
+            return;
+        }
+        if (Distance >= nextEventAt) StartEvent((RunEvent)Random.Range(0, 3));
+    }
+
+    /// <summary>Começa um evento curto: hora do rush (pontos x2), chuva de moedas ou noite (pontos x1,5).</summary>
+    public void StartEvent(RunEvent e)
+    {
+        if (e == RunEvent.None) return;
+        if (CurrentEvent != RunEvent.None) EndEvent();
+        CurrentEvent = e;
+        EventsStarted++;
+        eventTimeLeft = eventSeconds;
+        switch (e)
+        {
+            case RunEvent.Rush:
+                traffic.eventTwoLaneBonus = 0.3f;
+                ui.Announce("HORA DO RUSH!", new Color(1f, 0.55f, 0.2f), "trânsito pesado = pontos x2");
+                break;
+            case RunEvent.CoinRain:
+                traffic.eventCoinChance = 1f;
+                ui.Announce("CHUVA DE MOEDAS!", new Color(1f, 0.85f, 0.2f), "pegue tudo!");
+                break;
+            case RunEvent.Night:
+                ui.SetNight(true);
+                ui.Announce("NOITE!", new Color(0.55f, 0.65f, 1f), "pontos x1,5 no escuro");
+                break;
+        }
+        Sfx.I.PowerUp();
+        Telemetry.Log("run_event", ("event", e.ToString()), ("distance", Mathf.FloorToInt(Distance)));
+    }
+
+    void EndEvent()
+    {
+        if (CurrentEvent == RunEvent.None) return;
+        CurrentEvent = RunEvent.None;
+        traffic.eventTwoLaneBonus = 0f;
+        traffic.eventCoinChance = -1f;
+        ui.SetNight(false);
+        nextEventAt = Distance + Random.Range(600f, 900f);
+    }
+
+    string EventLabel => CurrentEvent switch
+    {
+        RunEvent.Rush => Loc.F("RUSH {0}s", Mathf.CeilToInt(eventTimeLeft)),
+        RunEvent.CoinRain => Loc.F("MOEDAS {0}s", Mathf.CeilToInt(eventTimeLeft)),
+        RunEvent.Night => Loc.F("NOITE {0}s", Mathf.CeilToInt(eventTimeLeft)),
+        _ => "",
+    };
 
     // ---------- Câmera lenta ----------
 
@@ -316,7 +442,7 @@ public class GameManager : MonoBehaviour
         if (NitroActive)
         {
             nitroTimer -= dt;
-            Nitro01 = Mathf.Max(0f, nitroTimer / nitroDuration);
+            Nitro01 = Mathf.Clamp01(nitroTimer / nitroDuration);
             if (nitroTimer <= 0f) EndNitro();
         }
         ui.UpdateNitro(Nitro01, !NitroActive && Nitro01 >= 1f, NitroActive);
@@ -386,7 +512,7 @@ public class GameManager : MonoBehaviour
                 coin.transform.position = Vector3.MoveTowards(coin.transform.position, target, pull);
             }
         }
-        ui.UpdatePowerUps(Mathf.Max(0f, MagnetTime), ShieldCharges);
+        ui.UpdatePowerUps(Mathf.Max(0f, MagnetTime), ShieldCharges, EventLabel);
     }
 
     // ---------- Batida ----------
@@ -436,6 +562,7 @@ public class GameManager : MonoBehaviour
         Combo = 0;
         MagnetTime = 0f;
         slowMoUntil = -1f;
+        EndEvent();
         player.Crash();
         cameraFollow.Shake(0.35f, 0.35f);
         Haptics.Crash();
@@ -455,11 +582,22 @@ public class GameManager : MonoBehaviour
         Telemetry.Log("run_end", ("map", Map?.id ?? "rodovia"), ("score", Score), ("distance", Mathf.FloorToInt(Distance)),
             ("coins", RunCoins), ("near_misses", NearMisses), ("nitros", NitrosUsed), ("revived", revived));
         if (newBest) SaveData.BestScore = Score;
+        GiveWelcomeGift();
         BankCoins();
         ReportProgress();
         lastNewBest = newBest;
         // Batida cinematográfica: câmera lenta girando em volta do carro, depois a tela de fim.
         crashRoutine = StartCoroutine(CrashCinematic(newBest, Mathf.Max(best, Score)));
+    }
+
+    /// <summary>Presente de boas-vindas na primeira batida de quem acabou de instalar: dá para comprar o 2º carro na hora.</summary>
+    void GiveWelcomeGift()
+    {
+        if (PlayerPrefs.GetInt("welcome_gift", 0) == 1 || RunNumber > 3) return;
+        PlayerPrefs.SetInt("welcome_gift", 1);
+        SaveData.Coins += WelcomeGift;
+        welcomeBonus = WelcomeGift;
+        Telemetry.Log("welcome_gift", ("run", RunNumber));
     }
 
     System.Collections.IEnumerator CrashCinematic(bool newBest, int best)
@@ -491,6 +629,7 @@ public class GameManager : MonoBehaviour
             gifts = RunGifts,
             giftTotal = Season.ChristmasActive ? Season.Gifts : -1,
             giftCarUnlocked = giftCarUnlocked,
+            welcomeBonus = welcomeBonus,
         });
     }
 
