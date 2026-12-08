@@ -9,6 +9,9 @@ $keystore = 'C:\projects\trafficrush.keystore'
 
 if (-not (Test-Path $keystore)) { Write-Host "Keystore nao encontrada em $keystore. Crie primeiro com o keytool." -ForegroundColor Red; exit 1 }
 
+$aberto = Get-Process Unity -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like '*Endless-Runner*' }
+if ($aberto) { Write-Host "Feche o Unity antes (o projeto esta aberto nele) e rode de novo." -ForegroundColor Red; exit 1 }
+
 $secure = Read-Host -AsSecureString 'Senha da keystore'
 $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
 try {
