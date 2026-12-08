@@ -365,7 +365,7 @@ public class GameManager : MonoBehaviour
             case PickupType.Shield:
                 ShieldCharges = Upgrades.ShieldCharges(Upgrades.Level(UpgradeType.Shield));
                 player.SetShield(true);
-                ui.Popup("ESCUDO!", ShieldCharges == 1 ? "aguenta uma batida" : $"aguenta {ShieldCharges} batidas", new Color(0.45f, 0.75f, 1f), 0.9f);
+                ui.Popup("ESCUDO!", ShieldCharges == 1 ? "aguenta uma batida" : Loc.F("aguenta {0} batidas", ShieldCharges), new Color(0.45f, 0.75f, 1f), 0.9f);
                 break;
         }
         traffic.ReturnPickup(pickup);
@@ -496,8 +496,8 @@ public class GameManager : MonoBehaviour
 
     public void ShareScore()
     {
-        string map = Map != null ? Map.displayName.ToLowerInvariant() : "rodovia";
-        NativeShare.ShareText($"Fiz {Mathf.Max(Score, SaveData.BestScore):N0} pontos na {map} do Traffic Rush: Raspão! Consegue me passar? {NativeShare.StoreUrl}");
+        string map = Loc.T(Map != null ? Map.displayName : "RODOVIA");
+        NativeShare.ShareText(Loc.F("Fiz {0:N0} pontos na {1} do Traffic Rush: Raspão! Consegue me passar? {2}", Mathf.Max(Score, SaveData.BestScore), map, NativeShare.StoreUrl));
     }
 
     // ---------- Botões ----------

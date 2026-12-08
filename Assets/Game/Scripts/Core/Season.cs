@@ -20,12 +20,15 @@ public static class Season
         get
         {
             if (Forced) return true;
+            if (ForcedOff) return false;
             var d = Now;
             return d.Month == 12 || (d.Month == 1 && d.Day <= 6);
         }
     }
 
-    static bool? forced;
+    static bool? forced, forcedOff;
+    /// <summary>-noxmas: desliga o evento (screenshots da loja que valem o ano todo).</summary>
+    static bool ForcedOff => forcedOff ??= Array.IndexOf(Environment.GetCommandLineArgs(), "-noxmas") >= 0;
     static bool Forced => forced ??= Array.IndexOf(Environment.GetCommandLineArgs(), "-xmas") >= 0 || PlayerPrefs.GetInt("force_xmas", 0) == 1;
 
     /// <summary>Liga/desliga o evento à força (testes).</summary>
@@ -45,9 +48,9 @@ public static class Season
         get
         {
             var left = EndsAt - Now;
-            if (left.TotalDays >= 1) return $"ACABA EM {(int)left.TotalDays} DIAS";
-            if (left.TotalHours >= 1) return $"ACABA EM {(int)left.TotalHours} H";
-            return "ÚLTIMAS HORAS!";
+            if (left.TotalDays >= 1) return Loc.F("ACABA EM {0} DIAS", (int)left.TotalDays);
+            if (left.TotalHours >= 1) return Loc.F("ACABA EM {0} H", (int)left.TotalHours);
+            return Loc.T("ÚLTIMAS HORAS!");
         }
     }
 

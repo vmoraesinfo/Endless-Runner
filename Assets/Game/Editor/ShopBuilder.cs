@@ -76,17 +76,40 @@ public static partial class GameBuilder
 
         var panel = Stretch(NewRect("ShopPanel"), canvas);
         panel.gameObject.AddComponent<Image>().color = Dim;
-        var card = Panel(panel, "Card", Card, center, center, Vector2.zero, new Vector2(980, 1260));
-        Text(card, "Title", "LOJA", 84, TextAlignmentOptions.Center, Color.white, top, top, new Vector2(0, -100), new Vector2(900, 120));
+        var card = Panel(panel, "Card", Card, center, center, Vector2.zero, new Vector2(980, 1520));
+        Text(card, "Title", "LOJA", 84, TextAlignmentOptions.Center, Color.white, top, top, new Vector2(0, -90), new Vector2(900, 110));
 
-        menus.noAdsButton = Offer(card, "NoAds", -320, "SEM ANÚNCIOS",
+        menus.noAdsButton = Offer(card, "NoAds", -290, "SEM ANÚNCIOS",
             "Tira o banner e os anúncios entre partidas.\nVídeos com prêmio continuam opcionais.", Purple, menus.BuyNoAds, out menus.noAdsPrice);
-        Offer(card, "Starter", -660, "PACOTE INICIAL",
-            $"+{Purchases.StarterCoins:N0} moedas para comprar\ncarros e melhorias agora.", Orange, menus.BuyStarter, out menus.starterPrice);
+        Offer(card, "Starter", -610, "PACOTE INICIAL",
+            $"+{Purchases.StarterCoins} moedas para comprar\ncarros e melhorias agora.", Orange, menus.BuyStarter, out menus.starterPrice);
 
-        menus.shopStatus = Text(card, "Status", "", 32, TextAlignmentOptions.Center, Gold, top, top, new Vector2(0, -880), new Vector2(900, 60));
-        Button(card, "Restore", "RESTAURAR COMPRAS", Gray, new Vector2(0.5f, 0), new Vector2(0, 260), new Vector2(520, 100), 34, menus.RestorePurchases);
-        Button(card, "Close", "FECHAR", Blue, new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(500, 130), 52, menus.CloseShop);
+        // Pacotes de moedas: três cartões lado a lado.
+        Text(card, "PacksTitle", "PACOTES DE MOEDAS", 44, TextAlignmentOptions.Center, Gold, top, top, new Vector2(0, -810), new Vector2(900, 64));
+        UnityAction[] packBuys = { menus.BuyCoinsSmall, menus.BuyCoinsMedium, menus.BuyCoinsLarge };
+        string[] badges = { null, "MAIS VENDIDO", "MELHOR VALOR" };
+        menus.coinPackPrices = new TMP_Text[Purchases.CoinPacks.Length];
+        for (int i = 0; i < Purchases.CoinPacks.Length; i++)
+        {
+            var tile = Panel(card, "Pack" + i, new Color(1f, 1f, 1f, 0.07f), top, top, new Vector2((i - 1) * 300f, -985), new Vector2(280, 260));
+            var coin = Place(NewRect("CoinIcon"), tile, top, top, new Vector2(0, -55), new Vector2(54 + i * 12, 54 + i * 12));
+            var coinImg = coin.gameObject.AddComponent<Image>();
+            coinImg.sprite = Knob;
+            coinImg.color = Gold;
+            coinImg.raycastTarget = false;
+            Text(tile, "Amount", Purchases.CoinPacks[i].coins.ToString(), 48, TextAlignmentOptions.Center, Gold, top, top, new Vector2(0, -120), new Vector2(260, 60));
+            var buy = Button(tile, "Buy", Purchases.CoinPacks[i].fallback, Green, new Vector2(0.5f, 0), new Vector2(0, 55), new Vector2(240, 90), 36, packBuys[i]);
+            menus.coinPackPrices[i] = buy.GetComponentInChildren<TMP_Text>();
+            if (badges[i] != null)
+            {
+                var badge = Panel(tile, "Badge", i == 1 ? new Color(0.9f, 0.25f, 0.3f) : Purple, top, top, new Vector2(0, 8), new Vector2(220, 46));
+                Text(badge, "Label", badges[i], 24, TextAlignmentOptions.Center, Color.white, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            }
+        }
+
+        menus.shopStatus = Text(card, "Status", "", 32, TextAlignmentOptions.Center, Gold, top, top, new Vector2(0, -1160), new Vector2(900, 56));
+        Button(card, "Restore", "RESTAURAR COMPRAS", Gray, new Vector2(0.5f, 0), new Vector2(0, 230), new Vector2(520, 100), 34, menus.RestorePurchases);
+        Button(card, "Close", "FECHAR", Blue, new Vector2(0.5f, 0), new Vector2(0, 90), new Vector2(500, 130), 52, menus.CloseShop);
         menus.shopPanel = panel.gameObject;
         panel.gameObject.SetActive(false);
     }

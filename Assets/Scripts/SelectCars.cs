@@ -54,6 +54,7 @@ public class SelectCars : MonoBehaviour
         Music.PlayMenu();
         _ = Purchases.Instance; // conecta à loja cedo para restaurar "Remover anúncios"
         Telemetry.Init();
+        Notifications.Init();
     }
 
     public void NextCar()
@@ -131,46 +132,46 @@ public class SelectCars : MonoBehaviour
         var entry = catalog.Get(carIndex);
         bool unlocked = SaveData.IsCarUnlocked(carIndex, entry.price);
 
-        carNameText.text = entry.displayName.ToUpperInvariant();
+        carNameText.text = Loc.T(entry.displayName).ToUpperInvariant();
         coinsText.text = SaveData.Coins.ToString();
-        bestText.text = SaveData.BestScore > 0 ? $"RECORDE: {SaveData.BestScore:N0} pts" : "";
+        bestText.text = SaveData.BestScore > 0 ? Loc.F("RECORDE: {0:N0} pts", SaveData.BestScore) : "";
         lockedBadge.SetActive(!unlocked);
         RefreshNextCar();
 
         if (mapText != null && maps != null && maps.Count > 0)
         {
             var map = maps.Get(mapIndex);
-            string bonus = map.coinValue > 1 ? $"  (moedas x{map.coinValue})" : "";
+            string bonus = map.coinValue > 1 ? Loc.F("  (moedas x{0})", map.coinValue) : "";
             mapText.text = MapLocked
-                ? $"{map.displayName}: FAÇA {map.unlockDistance} m NA {maps.Get(mapIndex - 1).displayName}"
-                : $"PISTA: {map.displayName}{bonus}";
+                ? Loc.F("{0}: FAÇA {1} m NA {2}", Loc.T(map.displayName), map.unlockDistance, Loc.T(maps.Get(mapIndex - 1).displayName))
+                : Loc.F("PISTA: {0}{1}", Loc.T(map.displayName), bonus);
         }
 
         if (unlocked && MapLocked)
         {
-            actionButtonText.text = "PISTA BLOQUEADA";
+            actionButtonText.text = Loc.T("PISTA BLOQUEADA");
             actionButton.interactable = false;
         }
         else if (unlocked)
         {
-            actionButtonText.text = "JOGAR";
+            actionButtonText.text = Loc.T("JOGAR");
             actionButton.interactable = true;
         }
         else if (entry.exclusive == Season.ChristmasCarId)
         {
             actionButtonText.text = Season.ChristmasActive
-                ? $"<size=70%>EVENTO DE NATAL\n{Mathf.Min(Season.Gifts, Season.GiftGoal)}/{Season.GiftGoal} PRESENTES</size>"
-                : "<size=70%>EXCLUSIVO DO NATAL</size>";
+                ? Loc.F("<size=70%>EVENTO DE NATAL\n{0}/{1} PRESENTES</size>", Mathf.Min(Season.Gifts, Season.GiftGoal), Season.GiftGoal)
+                : Loc.T("<size=70%>EXCLUSIVO DO NATAL</size>");
             actionButton.interactable = false;
         }
         else if (entry.exclusive == DailyReward.CalendarCarId)
         {
-            actionButtonText.text = $"<size=70%>CALENDÁRIO: DIA 7\nVOCÊ ESTÁ NO DIA {Mathf.Max(1, DailyReward.ClaimedDay)}</size>";
+            actionButtonText.text = Loc.F("<size=70%>CALENDÁRIO: DIA 7\nVOCÊ ESTÁ NO DIA {0}</size>", Mathf.Max(1, DailyReward.ClaimedDay));
             actionButton.interactable = false;
         }
         else
         {
-            actionButtonText.text = $"COMPRAR  {entry.price}";
+            actionButtonText.text = Loc.F("COMPRAR  {0}", entry.price);
             actionButton.interactable = SaveData.Coins >= entry.price;
         }
     }
@@ -193,8 +194,8 @@ public class SelectCars : MonoBehaviour
         int coins = SaveData.Coins;
         nextCarFill.fillAmount = Mathf.Clamp01(coins / (float)target.price);
         nextCarText.text = coins >= target.price
-            ? $"DÁ PARA COMPRAR: {target.displayName.ToUpperInvariant()}!"
-            : $"PRÓXIMO CARRO: {target.displayName.ToUpperInvariant()}  |  FALTAM {target.price - coins}";
+            ? Loc.F("DÁ PARA COMPRAR: {0}!", Loc.T(target.displayName).ToUpperInvariant())
+            : Loc.F("PRÓXIMO CARRO: {0}  |  FALTAM {1}", Loc.T(target.displayName).ToUpperInvariant(), target.price - coins);
     }
 
     List<GameObject> GetAllChildren(GameObject parent)

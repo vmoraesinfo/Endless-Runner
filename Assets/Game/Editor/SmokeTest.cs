@@ -228,6 +228,16 @@ public static class SmokeTest
                     shopStep = 6;
                     return;
                 }
+                if (shopStep == 6)
+                {
+                    shop.OpenShop();
+                    if (shop.coinPackPrices == null || shop.coinPackPrices.Length != 3) Fail("Pacotes de moedas não estão na loja");
+                    Log("Idioma: " + Loc.Current);
+                    BeginCapture("03h_shop");
+                    shopStep = 7;
+                    return;
+                }
+                if (shopStep == 7) shop.CloseShop();
                 while (CurrentCarIndex(s) != 0) s.NextCar();
                 coinsBeforeRun = SaveData.Coins;
                 s.OnActionButton(); // carro 0 é grátis → carrega a cena Game
@@ -432,7 +442,7 @@ public static class SmokeTest
 
     static void CopyStoreShots()
     {
-        string dir = Path.GetFullPath("Store/screenshots");
+        string dir = Path.GetFullPath("Store/screenshots/raw-" + Loc.Current.ToString().ToLowerInvariant());
         Directory.CreateDirectory(dir);
         for (int i = 0; i < StoreShots.Length; i++)
         {

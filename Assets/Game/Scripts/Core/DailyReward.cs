@@ -64,7 +64,7 @@ public static class DailyReward
         }
     }
 
-    public static string CarName => CalendarCar >= 0 ? CarCatalog.Load().Get(CalendarCar).displayName : "";
+    public static string CarName => CalendarCar >= 0 ? Loc.T(CarCatalog.Load().Get(CalendarCar).displayName) : "";
 
     /// <summary>Resgata o dia. Retorna as moedas dadas; carUnlocked indica se liberou o carro exclusivo.</summary>
     public static int Claim(out bool carUnlocked)

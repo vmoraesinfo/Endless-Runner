@@ -23,7 +23,7 @@ Os raspões enchem o nitro. Deslize para cima e acelere invencível, arremessand
 🏙️ PISTAS PARA DESBLOQUEAR
 Rodovia com campo, deserto, neve e noite. Depois, a Cidade: prédios, ônibus, táxis, obras na pista e moedas em dobro.
 
-🏎️ 23 CARROS E PINTURAS
+🏎️ 25 CARROS E PINTURAS
 De hatch a monster truck, de muscle car a carro de Fórmula. Compre, pinte com 6 cores e escolha o seu favorito.
 
 🔧 MELHORIAS
@@ -62,3 +62,6 @@ Corrida, Carros, Arcade, Casual, Offline, Um jogador
 |---|---|---|
 | `remove_ads` | Não consumível | R$ 9,90 |
 | `starter_pack` | Consumível | R$ 4,90 (+3.000 moedas) |
+| `coins_small` | Consumível | R$ 4,90 (+2.000 moedas) |
+| `coins_medium` | Consumível | R$ 9,90 (+6.000 moedas) |
+| `coins_large` | Consumível | R$ 19,90 (+15.000 moedas) |

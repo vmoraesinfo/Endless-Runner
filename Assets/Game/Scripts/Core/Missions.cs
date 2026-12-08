@@ -179,12 +179,12 @@ public static class Missions
 
     public static string Describe(Mission m) => m.type switch
     {
-        MissionType.CoinsTotal => $"Junte {m.target} moedas",
-        MissionType.NearMissInRun => $"Faça {m.target} raspões numa corrida",
-        MissionType.DistanceInRun => $"Percorra {m.target} m numa corrida",
-        MissionType.NitroTotal => $"Use o nitro {m.target}x",
-        MissionType.RunsTotal => $"Jogue {m.target} partidas",
-        MissionType.ComboInRun => $"Chegue ao combo x{m.target}",
+        MissionType.CoinsTotal => Loc.F("Junte {0} moedas", m.target),
+        MissionType.NearMissInRun => Loc.F("Faça {0} raspões numa corrida", m.target),
+        MissionType.DistanceInRun => Loc.F("Percorra {0} m numa corrida", m.target),
+        MissionType.NitroTotal => Loc.F("Use o nitro {0}x", m.target),
+        MissionType.RunsTotal => Loc.F("Jogue {0} partidas", m.target),
+        MissionType.ComboInRun => Loc.F("Chegue ao combo x{0}", m.target),
         _ => "?"
     };
 }

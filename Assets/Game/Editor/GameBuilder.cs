@@ -1002,6 +1002,7 @@ public static partial class GameBuilder
         t.color = color;
         t.raycastTarget = false;
         t.textWrappingMode = TextWrappingModes.Normal;
+        rt.gameObject.AddComponent<LocalizedText>(); // traduz o texto fixo ao abrir a tela
         return t;
     }
 

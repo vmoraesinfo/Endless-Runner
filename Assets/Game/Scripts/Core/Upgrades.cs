@@ -45,13 +45,13 @@ public static class Upgrades
     {
         int l = Level(t);
         string now = Value(t, l);
-        return l >= MaxLevel ? $"{now} (máximo)" : $"{now}  →  {Value(t, l + 1)}";
+        return l >= MaxLevel ? Loc.F("{0} (máximo)", now) : $"{now}  →  {Value(t, l + 1)}";
     }
 
     static string Value(UpgradeType t, int level) => t switch
     {
-        UpgradeType.Nitro => $"{NitroDuration(level):0.0}s de nitro",
-        UpgradeType.Magnet => $"{MagnetDuration(level):0}s de ímã",
-        _ => ShieldCharges(level) == 1 ? "aguenta 1 batida" : $"aguenta {ShieldCharges(level)} batidas",
+        UpgradeType.Nitro => Loc.F("{0:0.0}s de nitro", NitroDuration(level)),
+        UpgradeType.Magnet => Loc.F("{0:0}s de ímã", MagnetDuration(level)),
+        _ => ShieldCharges(level) == 1 ? Loc.T("aguenta 1 batida") : Loc.F("aguenta {0} batidas", ShieldCharges(level)),
     };
 }

@@ -17,6 +17,14 @@ public class Purchases : MonoBehaviour
     public const string StarterPackId = "starter_pack";
     public const int StarterCoins = 3000;
 
+    // Pacotes de moedas (consumíveis): id, moedas, preço padrão exibido até a loja responder.
+    public static readonly (string id, int coins, string fallback)[] CoinPacks =
+    {
+        ("coins_small", 2000, "R$ 4,90"),
+        ("coins_medium", 6000, "R$ 9,90"),
+        ("coins_large", 15000, "R$ 19,90"),
+    };
+
     static Purchases instance;
     StoreController store;
     bool connected;
@@ -61,6 +69,9 @@ public class Purchases : MonoBehaviour
             {
                 new ProductDefinition(RemoveAdsId, ProductType.NonConsumable),
                 new ProductDefinition(StarterPackId, ProductType.Consumable),
+                new ProductDefinition(CoinPacks[0].id, ProductType.Consumable),
+                new ProductDefinition(CoinPacks[1].id, ProductType.Consumable),
+                new ProductDefinition(CoinPacks[2].id, ProductType.Consumable),
             });
         }
         catch (Exception e)
@@ -132,6 +143,11 @@ public class Purchases : MonoBehaviour
             case StarterPackId:
                 SaveData.Coins += StarterCoins;
                 break;
+            default:
+                foreach (var pack in CoinPacks)
+                    if (pack.id == productId) SaveData.Coins += pack.coins;
+                break;
         }
+        Telemetry.Log("purchase", ("product", productId));
     }
 }

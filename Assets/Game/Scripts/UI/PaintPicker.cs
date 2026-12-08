@@ -40,7 +40,7 @@ public class PaintPicker : MonoBehaviour
         int car = garage.CurrentCar;
         if (!garage.CurrentOwned) return;
         if (Paints.IsOwned(car, paint)) Paints.Select(car, paint);
-        else if (!Paints.TryBuy(car, paint)) { label.text = $"FALTAM MOEDAS ({Paints.Price})"; return; }
+        else if (!Paints.TryBuy(car, paint)) { label.text = Loc.F("FALTAM MOEDAS ({0})", Paints.Price); return; }
         else Telemetry.Log("paint_bought", ("car", car), ("paint", Paints.All[paint].name));
         Sfx.I.Click();
         CarPaint.Apply(garage.CurrentCarObject, Paints.Selected(car));
@@ -61,6 +61,6 @@ public class PaintPicker : MonoBehaviour
             locks[i].SetActive(!Paints.IsOwned(car, i));
             selectedRings[i].SetActive(i == selected);
         }
-        label.text = $"PINTURA: {Paints.All[selected].name}   |   NOVA COR: {Paints.Price}";
+        label.text = Loc.F("PINTURA: {0}   |   NOVA COR: {1}", Loc.T(Paints.All[selected].name), Paints.Price);
     }
 }

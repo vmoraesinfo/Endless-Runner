@@ -71,7 +71,7 @@ public class GameUI : MonoBehaviour
     {
         SetOnly(startPanel);
         hudPanel.SetActive(true);
-        startBestText.text = best > 0 ? $"RECORDE: {best:N0} pts" : "";
+        startBestText.text = best > 0 ? Loc.F("RECORDE: {0:N0} pts", best) : "";
         // Dica de controle só aparece até o jogador completar a primeira partida.
         tutorialHint.SetActive(showTutorial);
     }
@@ -81,8 +81,8 @@ public class GameUI : MonoBehaviour
     public void ShowPause(bool vibration, bool sound)
     {
         SetOnly(pausePanel);
-        vibrationText.text = vibration ? "VIBRAÇÃO: LIGADA" : "VIBRAÇÃO: DESLIGADA";
-        soundText.text = sound ? "SOM: LIGADO" : "SOM: DESLIGADO";
+        vibrationText.text = Loc.T(vibration ? "VIBRAÇÃO: LIGADA" : "VIBRAÇÃO: DESLIGADA");
+        soundText.text = Loc.T(sound ? "SOM: LIGADO" : "SOM: DESLIGADO");
         // Só aparece para quem está em região que exige (ex.: Europa).
         privacyButton.SetActive(AdsManager.Instance.PrivacyOptionsRequired);
     }
@@ -91,10 +91,10 @@ public class GameUI : MonoBehaviour
     {
         SetOnly(gameOverPanel);
         goScoreText.text = $"{info.score:N0}";
-        goBestText.text = $"RECORDE: {info.best:N0}";
+        goBestText.text = Loc.F("RECORDE: {0:N0}", info.best);
         goNewBest.SetActive(info.newBest);
-        goCoinsText.text = $"+{info.coins} moedas";
-        goStatsText.text = $"{info.distance:N0} m   |   {info.nearMisses} raspões   |   combo x{info.bestMultiplier:0.#}";
+        goCoinsText.text = Loc.F("+{0} moedas", info.coins);
+        goStatsText.text = Loc.F("{0:N0} m   |   {1} raspões   |   combo x{2:0.#}", info.distance, info.nearMisses, info.bestMultiplier);
         reviveButton.SetActive(info.canRevive);
         doubleButton.SetActive(info.canDouble);
         missionsHint.SetActive(info.missionsReady);
@@ -102,10 +102,10 @@ public class GameUI : MonoBehaviour
         {
             goGiftsText.gameObject.SetActive(info.giftTotal >= 0);
             goGiftsText.text = info.giftCarUnlocked
-                ? "PICAPE DO NOEL LIBERADA NA GARAGEM!"
+                ? Loc.T("PICAPE DO NOEL LIBERADA NA GARAGEM!")
                 : info.giftTotal >= Season.GiftGoal
-                    ? $"+{info.gifts} presentes"
-                    : $"+{info.gifts} presentes   ({Mathf.Min(info.giftTotal, Season.GiftGoal)}/{Season.GiftGoal} para a Picape do Noel)";
+                    ? Loc.F("+{0} presentes", info.gifts)
+                    : Loc.F("+{0} presentes   ({1}/{2} para a Picape do Noel)", info.gifts, Mathf.Min(info.giftTotal, Season.GiftGoal), Season.GiftGoal);
         }
     }
 
@@ -146,7 +146,7 @@ public class GameUI : MonoBehaviour
     IEnumerator AnnounceRoutine(string text, Color color)
     {
         announcer.gameObject.SetActive(true);
-        announcer.text = text;
+        announcer.text = Loc.T(text);
         var rt = announcer.rectTransform;
         float t = 0f;
         const float duration = 1.1f;
@@ -187,7 +187,7 @@ public class GameUI : MonoBehaviour
         nitroFill.fillAmount = fill01;
         nitroFill.color = active ? new Color(1f, 0.55f, 0.15f) : ready ? new Color(0.35f, 0.85f, 1f) : new Color(0.25f, 0.55f, 0.9f);
         nitroReadyGlow.SetActive(ready);
-        nitroLabel.text = active ? "NITRO!" : ready ? "NITRO PRONTO" : "NITRO";
+        nitroLabel.text = Loc.T(active ? "NITRO!" : ready ? "NITRO PRONTO" : "NITRO");
     }
 
     public void UpdatePowerUps(float magnetSeconds, int shieldCharges)
@@ -197,9 +197,9 @@ public class GameUI : MonoBehaviour
             nextDoubleCheck = Time.unscaledTime + 1f;
             doubleActive = Boosts.DoubleActive;
         }
-        string text = doubleActive ? "<color=#FFD633>2X MOEDAS</color>" : "";
-        if (magnetSeconds > 0f) text += (text.Length > 0 ? "   " : "") + $"ÍMÃ {Mathf.CeilToInt(magnetSeconds)}s";
-        if (shieldCharges > 0) text += (text.Length > 0 ? "   " : "") + (shieldCharges > 1 ? $"ESCUDO x{shieldCharges}" : "ESCUDO");
+        string text = doubleActive ? "<color=#FFD633>" + Loc.T("2X MOEDAS") + "</color>" : "";
+        if (magnetSeconds > 0f) text += (text.Length > 0 ? "   " : "") + Loc.F("ÍMÃ {0}s", Mathf.CeilToInt(magnetSeconds));
+        if (shieldCharges > 0) text += (text.Length > 0 ? "   " : "") + (shieldCharges > 1 ? Loc.F("ESCUDO x{0}", shieldCharges) : Loc.T("ESCUDO"));
         if (powerUpText.text != text) powerUpText.text = text;
     }
 
@@ -213,6 +213,8 @@ public class GameUI : MonoBehaviour
         }
         var text = popupPool[popupSlot];
         popupSlot = (popupSlot + 1) % popupPool.Count;
+        title = Loc.T(title);
+        subtitle = Loc.T(subtitle);
         text.text = string.IsNullOrEmpty(subtitle) ? title : $"{title}\n<size=60%>{subtitle}</size>";
         text.color = color;
         StartCoroutine(AnimatePopup(text, scale));
