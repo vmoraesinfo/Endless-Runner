@@ -43,13 +43,19 @@ public static partial class GameBuilder
         (UnityCarsDir + "/Car7.prefab", "Fórmula", 20000),
     };
 
-    static (string name, int price)? GarageInfo(GameObject prefab)
+    static (string name, int price, string exclusive, int paint)? GarageInfo(GameObject prefab)
     {
         string path = AssetDatabase.GetAssetPath(prefab);
         foreach (var c in GarageCars)
-            if (c.path == path) return (c.name, c.price);
+            if (c.path == path) return (c.name, c.price, null, 0);
+        foreach (var c in ExclusiveCars)
+            if (c.path == path) return (c.name, -1, c.exclusive, c.paint);
         return null;
     }
+
+    /// <summary>Todos os carros da garagem na ordem: os normais (por preço) e depois os exclusivos.</summary>
+    static IEnumerable<(string path, string name)> AllGarageCars =>
+        GarageCars.Select(c => (c.path, c.name)).Concat(ExclusiveCars.Select(c => (c.path, c.name)));
 
     // ---------------------------------------------------------------- garagem
 
@@ -70,7 +76,7 @@ public static partial class GameBuilder
             if (src != null) present.Add(AssetDatabase.GetAssetPath(src));
         }
 
-        foreach (var car in GarageCars)
+        foreach (var car in AllGarageCars)
         {
             if (present.Contains(car.path)) continue;
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(car.path);
@@ -89,7 +95,7 @@ public static partial class GameBuilder
         }
 
         // Mantém a ordem da lista (preço crescente).
-        var order = GarageCars.Select(c => c.path).ToList();
+        var order = AllGarageCars.Select(c => c.path).ToList();
         var children = holder.Cast<Transform>().ToList();
         children.Sort((a, c) => Index(a).CompareTo(Index(c)));
         for (int i = 0; i < children.Count; i++) children[i].SetSiblingIndex(i);
@@ -188,6 +194,14 @@ public static partial class GameBuilder
         shape.shapeType = ParticleSystemShapeType.Circle;
         shape.radius = size * 0.6f;
         sparkles.Play();
+
+        // Natal: neve caindo sobre a vitrine.
+        var snow = BuildSnow(root, new Vector3(0, size * 1.4f, size * 0.6f), new Vector3(size * 3f, 0.1f, size * 1.2f), size * 0.3f, 0f);
+        var snowMain = snow.main;
+        snowMain.startSize = new ParticleSystem.MinMaxCurve(size * 0.004f, size * 0.008f);
+        snowMain.startLifetime = 5f;
+        var snowEm = snow.emission;
+        snowEm.rateOverTime = 60f;
     }
 
     // ---------------------------------------------------------------- obras

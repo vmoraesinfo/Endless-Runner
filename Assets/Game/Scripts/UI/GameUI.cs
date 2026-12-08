@@ -12,7 +12,15 @@ public class GameUI : MonoBehaviour
         public int score, best, distance, coins, nearMisses;
         public float bestMultiplier;
         public bool newBest, canRevive, canDouble, missionsReady;
+        /// <summary>Evento de Natal: presentes da corrida, total do evento (-1 = fora do evento) e se liberou o carro.</summary>
+        public int gifts, giftTotal;
+        public bool giftCarUnlocked;
     }
+
+    [Header("Emoção")]
+    public Image flash;
+    public TMP_Text announcer;
+    public TMP_Text goGiftsText;
 
     [Header("Painéis")]
     public GameObject startPanel;
@@ -50,6 +58,8 @@ public class GameUI : MonoBehaviour
     public GameObject doubleButton;
     public GameObject missionsHint;
 
+    float nextDoubleCheck;
+    bool doubleActive;
     int shownScore = -1;
     int shownCoins = -1;
     float shownMultiplier = -1f;
@@ -88,6 +98,69 @@ public class GameUI : MonoBehaviour
         reviveButton.SetActive(info.canRevive);
         doubleButton.SetActive(info.canDouble);
         missionsHint.SetActive(info.missionsReady);
+        if (goGiftsText != null)
+        {
+            goGiftsText.gameObject.SetActive(info.giftTotal >= 0);
+            goGiftsText.text = info.giftCarUnlocked
+                ? "PICAPE DO NOEL LIBERADA NA GARAGEM!"
+                : info.giftTotal >= Season.GiftGoal
+                    ? $"+{info.gifts} presentes"
+                    : $"+{info.gifts} presentes   ({Mathf.Min(info.giftTotal, Season.GiftGoal)}/{Season.GiftGoal} para a Picape do Noel)";
+        }
+    }
+
+    // ---------- Emoção ----------
+
+    Coroutine flashRoutine, announceRoutine;
+
+    /// <summary>Clarão rápido na tela inteira (raspão perfeito, batida).</summary>
+    public void Flash(Color color)
+    {
+        if (flash == null) return;
+        if (flashRoutine != null) StopCoroutine(flashRoutine);
+        flashRoutine = StartCoroutine(FlashRoutine(color));
+    }
+
+    IEnumerator FlashRoutine(Color color)
+    {
+        flash.gameObject.SetActive(true);
+        float t = 0f;
+        const float duration = 0.35f;
+        while (t < duration)
+        {
+            t += Time.unscaledDeltaTime;
+            flash.color = new Color(color.r, color.g, color.b, color.a * (1f - t / duration));
+            yield return null;
+        }
+        flash.gameObject.SetActive(false);
+    }
+
+    /// <summary>Narrador do combo: palavra grande que entra girando e some ("INSANO!").</summary>
+    public void Announce(string text, Color color)
+    {
+        if (announcer == null) return;
+        if (announceRoutine != null) StopCoroutine(announceRoutine);
+        announceRoutine = StartCoroutine(AnnounceRoutine(text, color));
+    }
+
+    IEnumerator AnnounceRoutine(string text, Color color)
+    {
+        announcer.gameObject.SetActive(true);
+        announcer.text = text;
+        var rt = announcer.rectTransform;
+        float t = 0f;
+        const float duration = 1.1f;
+        while (t < duration)
+        {
+            t += Time.unscaledDeltaTime;
+            float k = t / duration;
+            float scale = k < 0.18f ? Mathf.Lerp(2.4f, 0.9f, k / 0.18f) : k < 0.3f ? Mathf.Lerp(0.9f, 1f, (k - 0.18f) / 0.12f) : 1f + (k - 0.3f) * 0.15f;
+            rt.localScale = Vector3.one * scale;
+            rt.localRotation = Quaternion.Euler(0f, 0f, k < 0.18f ? Mathf.Lerp(-14f, -4f, k / 0.18f) : -4f);
+            announcer.color = new Color(color.r, color.g, color.b, k < 0.75f ? 1f : 1f - (k - 0.75f) / 0.25f);
+            yield return null;
+        }
+        announcer.gameObject.SetActive(false);
     }
 
     public void UpdateHud(int score, int coins)
@@ -119,8 +192,13 @@ public class GameUI : MonoBehaviour
 
     public void UpdatePowerUps(float magnetSeconds, int shieldCharges)
     {
-        string text = "";
-        if (magnetSeconds > 0f) text += $"ÍMÃ {Mathf.CeilToInt(magnetSeconds)}s";
+        if (Time.unscaledTime >= nextDoubleCheck)
+        {
+            nextDoubleCheck = Time.unscaledTime + 1f;
+            doubleActive = Boosts.DoubleActive;
+        }
+        string text = doubleActive ? "<color=#FFD633>2X MOEDAS</color>" : "";
+        if (magnetSeconds > 0f) text += (text.Length > 0 ? "   " : "") + $"ÍMÃ {Mathf.CeilToInt(magnetSeconds)}s";
         if (shieldCharges > 0) text += (text.Length > 0 ? "   " : "") + (shieldCharges > 1 ? $"ESCUDO x{shieldCharges}" : "ESCUDO");
         if (powerUpText.text != text) powerUpText.text = text;
     }

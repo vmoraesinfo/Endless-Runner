@@ -25,11 +25,20 @@ public static class Paints
     };
 
     public static bool IsOwned(int car, int paint) =>
-        paint == 0 || PlayerPrefs.GetInt($"paint_{car}_{paint}", 0) == 1;
+        paint == 0 || paint == Factory(car) || PlayerPrefs.GetInt($"paint_{car}_{paint}", 0) == 1;
+
+    /// <summary>Pintura de fábrica do carro (carros exclusivos já vêm pintados).</summary>
+    public static int Factory(int car)
+    {
+        var catalog = CarCatalog.Load();
+        var entry = catalog != null ? catalog.Get(car) : null;
+        return entry != null ? Mathf.Clamp(entry.factoryPaint, 0, All.Length - 1) : 0;
+    }
 
     public static int Selected(int car)
     {
         int p = PlayerPrefs.GetInt($"paint_sel_{car}", 0);
+        if (p == 0) p = Factory(car);
         return p >= 0 && p < All.Length && IsOwned(car, p) ? p : 0;
     }
 

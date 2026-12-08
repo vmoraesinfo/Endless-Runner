@@ -70,6 +70,14 @@ public class SelectCars : MonoBehaviour
         DisplayCars();
     }
 
+    /// <summary>Mostra um carro específico (ex.: carro do evento ou do calendário).</summary>
+    public void ShowCar(int index)
+    {
+        if (Cars == null || index < 0 || index >= Cars.Count) return;
+        carIndex = index;
+        DisplayCars();
+    }
+
     /// <summary>Alterna a pista. Pistas bloqueadas aparecem com o requisito, mas não dá para jogar nelas.</summary>
     public void NextMap()
     {
@@ -96,6 +104,7 @@ public class SelectCars : MonoBehaviour
             return;
         }
 
+        if (entry.IsExclusive) return; // carro de evento/calendário: não se compra
         if (SaveData.TrySpend(entry.price))
         {
             SaveData.UnlockCar(carIndex);
@@ -147,6 +156,18 @@ public class SelectCars : MonoBehaviour
             actionButtonText.text = "JOGAR";
             actionButton.interactable = true;
         }
+        else if (entry.exclusive == Season.ChristmasCarId)
+        {
+            actionButtonText.text = Season.ChristmasActive
+                ? $"<size=70%>EVENTO DE NATAL\n{Mathf.Min(Season.Gifts, Season.GiftGoal)}/{Season.GiftGoal} PRESENTES</size>"
+                : "<size=70%>EXCLUSIVO DO NATAL</size>";
+            actionButton.interactable = false;
+        }
+        else if (entry.exclusive == DailyReward.CalendarCarId)
+        {
+            actionButtonText.text = $"<size=70%>CALENDÁRIO: DIA 7\nVOCÊ ESTÁ NO DIA {Mathf.Max(1, DailyReward.ClaimedDay)}</size>";
+            actionButton.interactable = false;
+        }
         else
         {
             actionButtonText.text = $"COMPRAR  {entry.price}";
@@ -162,7 +183,7 @@ public class SelectCars : MonoBehaviour
         for (int i = 0; i < catalog.Count; i++)
         {
             var e = catalog.Get(i);
-            if (SaveData.IsCarUnlocked(i, e.price)) continue;
+            if (e.IsExclusive || SaveData.IsCarUnlocked(i, e.price)) continue;
             if (next < 0 || e.price < catalog.Get(next).price) next = i;
         }
         nextCarRoot.SetActive(next >= 0);

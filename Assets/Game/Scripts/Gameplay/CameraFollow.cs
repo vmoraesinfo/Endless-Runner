@@ -49,11 +49,38 @@ public class CameraFollow : MonoBehaviour
         shakeStrength = strength;
     }
 
+    bool orbiting;
+    float orbitAngle;
+    float orbitBlend;
+
+    /// <summary>Câmera cinematográfica da batida: gira em volta do carro (tempo real, funciona em câmera lenta).</summary>
+    public void StartOrbit()
+    {
+        orbiting = true;
+        orbitAngle = 0f;
+        orbitBlend = 0f;
+    }
+
+    public void StopOrbit() => orbiting = false;
+
     void LateUpdate()
     {
         if (target == null) return;
 
-        kick = Mathf.MoveTowards(kick, 0f, Time.deltaTime * 20f);
+        if (orbiting)
+        {
+            float dt = Time.unscaledDeltaTime;
+            orbitAngle += 55f * dt;
+            orbitBlend = Mathf.Min(1f, orbitBlend + dt * 2.5f);
+            Vector3 center = target.position + Vector3.up * 0.8f;
+            Vector3 around = Quaternion.Euler(0f, 150f + orbitAngle, 0f) * new Vector3(0f, 0f, 7.5f) + Vector3.up * 3f;
+            transform.position = Vector3.Lerp(transform.position, center + around, orbitBlend * 0.25f + 0.05f);
+            transform.LookAt(center);
+            if (cam != null) cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 50f, dt * 3f);
+            return;
+        }
+
+        kick = Mathf.MoveTowards(kick, 0f, Time.unscaledDeltaTime * 20f);
         if (cam != null)
         {
             float fov = Mathf.Lerp(baseFov, maxFov, speed01) + (boost ? boostFov : 0f) + kick;

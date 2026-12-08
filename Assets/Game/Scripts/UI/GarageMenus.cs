@@ -27,19 +27,206 @@ public class GarageMenus : MonoBehaviour
     public TMP_Text dailyDayText;
     public TMP_Text dailyRewardText;
 
+    [Header("Calendário de 7 dias")]
+    public Image[] calendarDays;
+    public TMP_Text[] calendarLabels;
+    public GameObject[] calendarChecks;
+    public GameObject dailyDoubleButton;
+
+    [Header("Missões diárias + baú semanal")]
+    public TMP_Text missionsRefreshText;
+    public Image weeklyFill;
+    public TMP_Text weeklyText;
+    public Button weeklyButton;
+
+    [Header("Vídeos com prêmio")]
+    public Button chestButton;
+    public TMP_Text chestLabel;
+    public Button doubleCoinsButton;
+    public TMP_Text doubleCoinsLabel;
+
+    [Header("Evento de Natal")]
+    public GameObject eventRoot;
+    public TMP_Text eventText;
+    public Image eventFill;
+
+    [Header("Aviso")]
+    public TMP_Text toast;
+
+    float nextTick;
+    Coroutine toastRoutine;
+
     void Start()
     {
         missionsPanel.SetActive(false);
         if (upgradesPanel != null) upgradesPanel.SetActive(false);
         if (shopPanel != null) shopPanel.SetActive(false);
+        if (toast != null) toast.gameObject.SetActive(false);
         dailyPanel.SetActive(DailyReward.Available);
-        if (DailyReward.Available)
-        {
-            int day = DailyReward.NextDay;
-            dailyDayText.text = $"DIA {day} DE 7";
-            dailyRewardText.text = $"+{DailyReward.RewardFor(day)}";
-        }
+        if (DailyReward.Available) RefreshDaily();
+        RefreshEvent();
+        RefreshTimers();
         RefreshBadge();
+    }
+
+    void Update()
+    {
+        if (Time.unscaledTime < nextTick) return;
+        nextTick = Time.unscaledTime + 0.5f;
+        RefreshTimers();
+        if (missionsPanel.activeSelf && missionsRefreshText != null)
+            missionsRefreshText.text = $"NOVAS MISSÕES EM {Boosts.Clock(Missions.UntilRefresh)}";
+    }
+
+    // ---------- Calendário ----------
+
+    void RefreshDaily()
+    {
+        int day = DailyReward.NextDay;
+        bool car = day == DailyReward.Days && DailyReward.CarPending;
+        dailyDayText.text = car ? $"DIA 7: {DailyReward.CarName.ToUpperInvariant()}!" : $"DIA {day} DE {DailyReward.Days}";
+        dailyRewardText.text = $"+{DailyReward.RewardFor(day)}";
+        if (dailyDoubleButton != null) dailyDoubleButton.SetActive(AdsManager.Instance.IsRewardedReady);
+        if (calendarDays == null) return;
+        int claimed = DailyReward.ClaimedDay;
+        for (int i = 0; i < calendarDays.Length; i++)
+        {
+            int d = i + 1;
+            bool done = d <= claimed;
+            bool today = d == day;
+            calendarDays[i].color = today ? new Color(0.22f, 0.72f, 0.35f) : done ? new Color(1f, 1f, 1f, 0.12f)
+                : d == DailyReward.Days ? new Color(0.85f, 0.6f, 0.1f) : new Color(1f, 1f, 1f, 0.07f);
+            calendarChecks[i].SetActive(done);
+            calendarLabels[i].text = d == DailyReward.Days && DailyReward.CarPending
+                ? $"DIA {d}\n<size=120%>CARRO</size>"
+                : $"DIA {d}\n<size=120%>{DailyReward.RewardFor(d)}</size>";
+        }
+    }
+
+    public void ClaimDaily() => ClaimDaily(false);
+
+    /// <summary>Dobra as moedas do dia com um vídeo (o carro do dia 7 vem igual).</summary>
+    public void ClaimDailyDouble()
+    {
+        AdsManager.Instance.ShowRewarded(() => ClaimDaily(true));
+    }
+
+    void ClaimDaily(bool doubled)
+    {
+        if (!DailyReward.Available) return;
+        int day = DailyReward.NextDay;
+        int coins = DailyReward.Claim(out bool carUnlocked);
+        if (doubled) SaveData.Coins += coins;
+        Telemetry.Log("daily_claimed", ("day", day), ("doubled", doubled), ("car", carUnlocked));
+        dailyPanel.SetActive(false);
+        Sfx.I.PowerUp();
+        garage.RefreshUI();
+        if (carUnlocked)
+        {
+            garage.ShowCar(CarCatalog.Load().IndexOfExclusive(DailyReward.CalendarCarId));
+            Toast($"{DailyReward.CarName.ToUpperInvariant()} É SUA!");
+        }
+        else Toast($"+{(doubled ? coins * 2 : coins)} MOEDAS");
+    }
+
+    // ---------- Baú grátis e 2x moedas (vídeo) ----------
+
+    void RefreshTimers()
+    {
+        bool adReady = AdsManager.Instance.IsRewardedReady;
+        if (chestButton != null)
+        {
+            bool ready = Boosts.ChestReady;
+            chestButton.interactable = ready && adReady;
+            chestLabel.text = ready ? "BAÚ\nGRÁTIS" : $"BAÚ\n<size=70%>{Boosts.Clock(Boosts.ChestIn)}</size>";
+            var pulse = chestButton.GetComponent<Pulse>();
+            if (pulse != null) pulse.enabled = ready && adReady;
+        }
+        if (doubleCoinsButton != null)
+        {
+            bool active = Boosts.DoubleActive;
+            doubleCoinsButton.interactable = !active && adReady;
+            doubleCoinsLabel.text = active ? $"2X\n<size=70%>{Boosts.Clock(Boosts.DoubleLeft)}</size>" : "2X\nMOEDAS";
+        }
+    }
+
+    public void OpenChest()
+    {
+        if (!Boosts.ChestReady) return;
+        Sfx.I.Click();
+        AdsManager.Instance.ShowRewarded(() =>
+        {
+            int coins = Boosts.OpenChest();
+            Telemetry.Log("chest_opened", ("coins", coins));
+            Sfx.I.PowerUp();
+            Toast($"BAÚ: +{coins} MOEDAS!");
+            garage.RefreshUI();
+            RefreshTimers();
+        });
+    }
+
+    public void StartDoubleCoins()
+    {
+        if (Boosts.DoubleActive) return;
+        Sfx.I.Click();
+        AdsManager.Instance.ShowRewarded(() =>
+        {
+            Boosts.StartDouble();
+            Telemetry.Log("double_boost");
+            Sfx.I.PowerUp();
+            Toast("2X MOEDAS POR 10 MINUTOS!");
+            RefreshTimers();
+        });
+    }
+
+    // ---------- Evento de Natal ----------
+
+    void RefreshEvent()
+    {
+        if (eventRoot == null) return;
+        var catalog = CarCatalog.Load();
+        int car = catalog != null ? catalog.IndexOfExclusive(Season.ChristmasCarId) : -1;
+        eventRoot.SetActive(Season.ChristmasActive && car >= 0);
+        if (!eventRoot.activeSelf) return;
+        bool owned = SaveData.IsCarUnlocked(car, catalog.Get(car).price);
+        int gifts = Mathf.Min(Season.Gifts, Season.GiftGoal);
+        eventFill.fillAmount = gifts / (float)Season.GiftGoal;
+        eventText.text = owned
+            ? $"NATAL: PICAPE DO NOEL CONQUISTADA!  <size=80%>{Season.TimeLeftText}</size>"
+            : $"NATAL: {gifts}/{Season.GiftGoal} PRESENTES = PICAPE DO NOEL  <size=80%>{Season.TimeLeftText}</size>";
+    }
+
+    /// <summary>Toque na faixa do evento: mostra o carro do Natal na garagem.</summary>
+    public void ShowEventCar()
+    {
+        Sfx.I.Click();
+        var catalog = CarCatalog.Load();
+        garage.ShowCar(catalog.IndexOfExclusive(Season.ChristmasCarId));
+    }
+
+    // ---------- Aviso ----------
+
+    public void Toast(string text)
+    {
+        if (toast == null) return;
+        if (toastRoutine != null) StopCoroutine(toastRoutine);
+        toastRoutine = StartCoroutine(ToastRoutine(text));
+    }
+
+    System.Collections.IEnumerator ToastRoutine(string text)
+    {
+        toast.gameObject.SetActive(true);
+        toast.text = text;
+        var rt = toast.rectTransform;
+        float t = 0f;
+        while (t < 2.2f)
+        {
+            t += Time.unscaledDeltaTime;
+            rt.localScale = Vector3.one * (t < 0.15f ? Mathf.Lerp(0.6f, 1.08f, t / 0.15f) : Mathf.Lerp(1.08f, 1f, (t - 0.15f) / 0.2f));
+            toast.alpha = t < 1.8f ? 1f : 1f - (t - 1.8f) / 0.4f;
+            yield return null;
+        }
+        toast.gameObject.SetActive(false);
     }
 
     // ---------- Loja (compras com dinheiro real) ----------
@@ -156,16 +343,6 @@ public class GarageMenus : MonoBehaviour
         }
     }
 
-    public void ClaimDaily()
-    {
-        int day = DailyReward.NextDay;
-        DailyReward.Claim();
-        Telemetry.Log("daily_claimed", ("day", day));
-        dailyPanel.SetActive(false);
-        Sfx.I.PowerUp();
-        garage.RefreshUI();
-    }
-
     public void OpenMissions()
     {
         Sfx.I.Click();
@@ -194,6 +371,17 @@ public class GarageMenus : MonoBehaviour
     }
 
     // Botões da UI só aceitam métodos com até 1 parâmetro; um por linha deixa a ligação explícita.
+    public void ClaimWeekly()
+    {
+        int coins = Missions.ClaimChest();
+        if (coins <= 0) return;
+        Sfx.I.PowerUp();
+        Telemetry.Log("weekly_chest", ("coins", coins));
+        Toast($"BAÚ SEMANAL: +{coins} MOEDAS!");
+        RefreshMissions();
+        garage.RefreshUI();
+    }
+
     public void Claim0() => Claim(0);
     public void Claim1() => Claim(1);
     public void Claim2() => Claim(2);
@@ -208,9 +396,19 @@ public class GarageMenus : MonoBehaviour
             row.description.text = Missions.Describe(m);
             row.progress.text = $"{m.progress}/{m.target}";
             row.bar.fillAmount = m.target > 0 ? m.progress / (float)m.target : 0f;
-            row.claimButton.interactable = m.Done;
-            row.claimLabel.text = m.Done ? $"PEGAR +{m.reward}" : $"+{m.reward}";
+            row.claimButton.interactable = m.Claimable;
+            row.claimLabel.text = m.claimed ? "FEITA" : m.Done ? $"PEGAR +{m.reward}" : $"+{m.reward}";
         }
+        if (weeklyFill != null)
+        {
+            weeklyFill.fillAmount = Missions.Stars / (float)Missions.WeeklyGoal;
+            weeklyText.text = Missions.ChestClaimed
+                ? "BAÚ SEMANAL ABERTO! VOLTA NA SEGUNDA"
+                : $"BAÚ SEMANAL: {Missions.Stars}/{Missions.WeeklyGoal} MISSÕES";
+            weeklyButton.interactable = Missions.ChestReady;
+            weeklyButton.GetComponentInChildren<TMP_Text>().text = Missions.ChestClaimed ? "ABERTO" : $"+{Missions.WeeklyChestCoins}";
+        }
+        if (missionsRefreshText != null) missionsRefreshText.text = $"NOVAS MISSÕES EM {Boosts.Clock(Missions.UntilRefresh)}";
         RefreshBadge();
     }
 

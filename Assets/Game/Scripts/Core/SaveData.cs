@@ -73,7 +73,8 @@ public static class SaveData
 
     public static bool IsCarUnlocked(int index, int price)
     {
-        return price <= 0 || PlayerPrefs.GetInt(UnlockedPrefix + index, 0) == 1;
+        // price < 0 = exclusivo: só por evento/calendário.
+        return price == 0 || PlayerPrefs.GetInt(UnlockedPrefix + index, 0) == 1;
     }
 
     public static void UnlockCar(int index)

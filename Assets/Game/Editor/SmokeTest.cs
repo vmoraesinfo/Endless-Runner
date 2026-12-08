@@ -29,6 +29,9 @@ public static class SmokeTest
     static bool garageLockedShot;
     static bool nitroShot;
     static bool cityShot;
+    static bool cinematicShot;
+    static int crashFrames;
+    static double crashRealTime;
     static int tourStep;
     static int shopStep;
     static int coinsBeforeRun;
@@ -187,6 +190,44 @@ public static class SmokeTest
                     shopStep = 3;
                     return;
                 }
+                if (shopStep == 3)
+                {
+                    // Vídeos com prêmio (simulados no editor): baú grátis e 2x moedas.
+                    int before = SaveData.Coins;
+                    shop.OpenChest();
+                    if (SaveData.Coins <= before) Fail("Baú grátis não deu moedas");
+                    if (Boosts.ChestReady) Fail("Baú continua disponível depois de abrir");
+                    shop.StartDoubleCoins();
+                    if (!Boosts.DoubleActive) Fail("2x moedas não ativou");
+                    while (CurrentCarIndex(s) != 0) s.NextCar();
+                    Log($"Natal ativo: {Season.ChristmasActive} | presentes: {Season.Gifts}");
+                    if (Season.ChristmasActive && !shop.eventRoot.activeSelf) Fail("Faixa do evento de Natal não apareceu");
+                    BeginCapture("03e_garage_xmas");
+                    shopStep = 4;
+                    return;
+                }
+                if (shopStep == 4)
+                {
+                    int santa = CarCatalog.Load().IndexOfExclusive(Season.ChristmasCarId);
+                    int golden = CarCatalog.Load().IndexOfExclusive(DailyReward.CalendarCarId);
+                    Log($"Carros exclusivos: Natal #{santa}, Calendário #{golden}");
+                    if (santa < 0 || golden < 0) Fail("Carros exclusivos não estão no catálogo");
+                    shop.ShowEventCar();
+                    if (CurrentCarIndex(s) != santa) Fail("Toque no evento não mostrou a Picape do Noel");
+                    int coinsBefore = SaveData.Coins;
+                    s.OnActionButton();
+                    if (SaveData.Coins != coinsBefore || SaveData.IsCarUnlocked(santa, -1)) Fail("Carro exclusivo pôde ser comprado com moedas");
+                    BeginCapture("03f_santa_car");
+                    shopStep = 5;
+                    return;
+                }
+                if (shopStep == 5)
+                {
+                    s.ShowCar(CarCatalog.Load().IndexOfExclusive(DailyReward.CalendarCarId));
+                    BeginCapture("03g_golden_car");
+                    shopStep = 6;
+                    return;
+                }
                 while (CurrentCarIndex(s) != 0) s.NextCar();
                 coinsBeforeRun = SaveData.Coins;
                 s.OnActionButton(); // carro 0 é grátis → carrega a cena Game
@@ -241,8 +282,19 @@ public static class SmokeTest
                     if (StepTime > 30f) { Fail("Não bateu nem errando de propósito"); Finish(); }
                     return;
                 }
-                if (StepTime < 0.8f) return; // espera a animação da batida
-                Log($"Bateu: score {gm.Score}, recorde salvo {SaveData.BestScore}, moedas salvas {SaveData.Coins}");
+                // Espera a batida cinematográfica (câmera lenta girando) e a tela de fim.
+                crashFrames++;
+                if (crashFrames == 1) crashRealTime = EditorApplication.timeSinceStartup;
+                if (crashFrames == 12 && !cinematicShot) { cinematicShot = true; BeginCapture("07_crash_cinematic"); return; }
+                if (!gm.ui.gameOverPanel.activeSelf)
+                {
+                    if (EditorApplication.timeSinceStartup - crashRealTime > 30) { Fail("Tela de fim não apareceu depois da batida"); Finish(); }
+                    return;
+                }
+                if (!Mathf.Approximately(Time.timeScale, 1f)) Fail($"Escala de tempo não voltou ao normal ({Time.timeScale})");
+                Log($"Bateu: score {gm.Score}, recorde salvo {SaveData.BestScore}, moedas salvas {SaveData.Coins}, raspões {gm.NearMisses}, presentes {gm.RunGifts} (evento {Season.Gifts})");
+                if (Season.ChristmasActive && gm.RunCoins > 0 && gm.RunGifts == 0) Fail("Natal ativo mas nenhum presente contado");
+                if (Season.ChristmasActive && Season.Gifts != gm.RunGifts) Fail("Presentes da corrida não foram somados ao evento");
                 if (SaveData.BestScore != gm.Score) Fail("Recorde não foi salvo");
                 if (SaveData.Coins != coinsBeforeRun + gm.RunCoins) Fail("Moedas da corrida não foram guardadas");
                 bool anyProgress = false;

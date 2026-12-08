@@ -5,7 +5,9 @@ using UnityEngine;
 public enum MissionType { CoinsTotal, NearMissInRun, DistanceInRun, NitroTotal, RunsTotal, ComboInRun }
 
 /// <summary>
-/// Sempre há 3 missões ativas. Ao resgatar uma, entra outra um pouco mais difícil (nível sobe).
+/// Missões diárias: 3 por dia, renovadas à meia-noite. Cada missão resgatada dá moedas e 1 estrela
+/// para o baú semanal (abre com <see cref="WeeklyGoal"/> estrelas; zera toda segunda-feira).
+/// A dificuldade sobe a cada missão resgatada (nível).
 /// Missões "InRun" valem o melhor resultado numa única corrida; "Total" acumulam entre corridas.
 /// </summary>
 public static class Missions
@@ -17,35 +19,91 @@ public static class Missions
         public int target;
         public int progress;
         public int reward;
+        public bool claimed;
         public bool Done => progress >= target;
+        public bool Claimable => Done && !claimed;
     }
 
     [Serializable]
-    class SaveBlob { public int level; public List<Mission> list = new List<Mission>(); }
+    class SaveBlob
+    {
+        public int level;
+        public int day;
+        public int week;
+        public int stars;
+        public bool chestClaimed;
+        public List<Mission> list = new List<Mission>();
+    }
 
     const string Key = "missions_v1";
     public const int ActiveCount = 3;
+    public const int WeeklyGoal = 12;
+    public const int WeeklyChestCoins = 1500;
     static SaveBlob blob;
+
+    static int Today => ToInt(DateTime.Now.Date);
+    static int ToInt(DateTime d) => d.Year * 10000 + d.Month * 100 + d.Day;
+    /// <summary>Segunda-feira da semana atual.</summary>
+    static int ThisWeek
+    {
+        get
+        {
+            var d = DateTime.Now.Date;
+            int offset = ((int)d.DayOfWeek + 6) % 7; // segunda = 0
+            return ToInt(d.AddDays(-offset));
+        }
+    }
 
     static SaveBlob Data
     {
         get
         {
-            if (blob != null) return blob;
-            string json = PlayerPrefs.GetString(Key, "");
-            blob = string.IsNullOrEmpty(json) ? new SaveBlob() : JsonUtility.FromJson<SaveBlob>(json);
-            while (blob.list.Count < ActiveCount) blob.list.Add(Generate());
-            Save();
+            if (blob == null)
+            {
+                string json = PlayerPrefs.GetString(Key, "");
+                blob = string.IsNullOrEmpty(json) ? new SaveBlob() : JsonUtility.FromJson<SaveBlob>(json);
+            }
+            Roll();
             return blob;
         }
+    }
+
+    /// <summary>Virou o dia: troca as missões (as concluídas e não resgatadas ficam até serem pegas). Virou a semana: zera o baú.</summary>
+    static void Roll()
+    {
+        bool changed = false;
+        if (blob.week != ThisWeek)
+        {
+            blob.week = ThisWeek;
+            blob.stars = 0;
+            blob.chestClaimed = false;
+            changed = true;
+        }
+        if (blob.day != Today)
+        {
+            blob.day = Today;
+            for (int i = 0; i < blob.list.Count; i++)
+                if (!blob.list[i].Claimable) blob.list[i] = null;
+            blob.list.RemoveAll(m => m == null);
+            changed = true;
+        }
+        while (blob.list.Count < ActiveCount) { blob.list.Add(Generate()); changed = true; }
+        if (changed) Save();
     }
 
     public static IReadOnlyList<Mission> Active => Data.list;
 
     public static bool AnyClaimable
     {
-        get { foreach (var m in Data.list) if (m.Done) return true; return false; }
+        get { foreach (var m in Data.list) if (m.Claimable) return true; return ChestReady; }
     }
+
+    public static int Stars => Data.stars;
+    public static bool ChestReady => Data.stars >= WeeklyGoal && !blob.chestClaimed;
+    public static bool ChestClaimed => Data.chestClaimed;
+
+    /// <summary>Tempo até as missões renovarem (meia-noite).</summary>
+    public static TimeSpan UntilRefresh => DateTime.Now.Date.AddDays(1) - DateTime.Now;
 
     static void Save() => PlayerPrefs.SetString(Key, JsonUtility.ToJson(blob));
 
@@ -70,17 +128,30 @@ public static class Missions
         PlayerPrefs.Save();
     }
 
-    /// <summary>Resgata a missão concluída, credita as moedas e coloca uma nova no lugar.</summary>
+    /// <summary>Resgata a missão concluída: credita as moedas e dá 1 estrela do baú semanal.</summary>
     public static int Claim(int index)
     {
-        var m = Data.list[index];
-        if (!m.Done) return 0;
+        var list = Data.list;
+        if (index < 0 || index >= list.Count) return 0;
+        var m = list[index];
+        if (!m.Claimable) return 0;
         SaveData.Coins += m.reward;
+        m.claimed = true;
         blob.level++;
-        blob.list[index] = Generate();
+        blob.stars = Mathf.Min(WeeklyGoal, blob.stars + 1);
         Save();
         PlayerPrefs.Save();
         return m.reward;
+    }
+
+    public static int ClaimChest()
+    {
+        if (!ChestReady) return 0;
+        blob.chestClaimed = true;
+        SaveData.Coins += WeeklyChestCoins;
+        Save();
+        PlayerPrefs.Save();
+        return WeeklyChestCoins;
     }
 
     static Mission Generate()
@@ -95,15 +166,15 @@ public static class Missions
 
         int target = type switch
         {
-            MissionType.CoinsTotal => 100 + lv * 40,
-            MissionType.NearMissInRun => 3 + lv,
-            MissionType.DistanceInRun => 600 + lv * 300,
-            MissionType.NitroTotal => 1 + lv / 2,
-            MissionType.RunsTotal => 3 + lv,
-            MissionType.ComboInRun => Mathf.Min(5, 3 + lv / 2),
+            MissionType.CoinsTotal => 100 + lv * 30,
+            MissionType.NearMissInRun => 3 + lv / 2,
+            MissionType.DistanceInRun => 600 + lv * 200,
+            MissionType.NitroTotal => 1 + lv / 3,
+            MissionType.RunsTotal => 3 + lv / 3,
+            MissionType.ComboInRun => Mathf.Min(5, 3 + lv / 3),
             _ => 1
         };
-        return new Mission { type = type, target = target, reward = 60 + lv * 25 };
+        return new Mission { type = type, target = target, reward = 80 + lv * 20 };
     }
 
     public static string Describe(Mission m) => m.type switch

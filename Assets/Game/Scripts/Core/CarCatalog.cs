@@ -14,7 +14,19 @@ public class CarCatalog : ScriptableObject
     {
         public string displayName;
         public GameObject prefab;
+        [Tooltip("Preço em moedas. -1 = exclusivo (não se compra; vem de evento ou calendário).")]
         public int price;
+        [Tooltip("Vazio = carro normal. \"natal\" = prêmio do evento de Natal; \"calendario\" = dia 7 do calendário.")]
+        public string exclusive;
+        [Tooltip("Pintura de fábrica (índice em Paints.All) usada quando o jogador escolhe ORIGINAL.")]
+        public int factoryPaint;
+        public bool IsExclusive => price < 0;
+    }
+
+    public int IndexOfExclusive(string id)
+    {
+        for (int i = 0; i < cars.Count; i++) if (cars[i].exclusive == id) return i;
+        return -1;
     }
 
     public List<Entry> cars = new List<Entry>();

@@ -60,6 +60,25 @@ public class GameManager : MonoBehaviour
     public float invulnerableAfterRevive = 2f;
     public float clearDistanceOnRevive = 60f;
 
+    [Header("Emoção")]
+    [Tooltip("Câmera lenta do raspão perfeito (escala de tempo e duração em segundos reais).")]
+    public float perfectSlowMo = 0.3f;
+    public float perfectSlowMoSeconds = 0.45f;
+    [Tooltip("Intervalo mínimo entre duas câmeras lentas, para não cansar.")]
+    public float slowMoCooldown = 2.5f;
+    [Tooltip("Batida: câmera lenta girando em volta do carro antes da tela de fim.")]
+    public float crashCinematicSeconds = 1.4f;
+
+    // Narrador do combo: ao atingir cada número de raspões seguidos.
+    static readonly (int combo, string text, Color color)[] Announcer =
+    {
+        (3, "BOA!", new Color(0.55f, 1f, 0.5f)),
+        (5, "IRADO!", new Color(0.4f, 0.85f, 1f)),
+        (8, "INSANO!", new Color(1f, 0.6f, 0.2f)),
+        (12, "LENDÁRIO!", new Color(1f, 0.35f, 0.8f)),
+        (20, "IMPARÁVEL!", new Color(1f, 0.85f, 0.2f)),
+    };
+
     public GameState State { get; private set; }
     /// <summary>Velocidade base (sem nitro); define a dificuldade.</summary>
     public float BaseSpeed { get; private set; }
@@ -91,6 +110,13 @@ public class GameManager : MonoBehaviour
     bool lastNewBest;
     int bankedCoins;
     int coinStreak;
+    /// <summary>Presentes coletados nesta corrida (evento de Natal).</summary>
+    public int RunGifts { get; private set; }
+    int bankedGifts;
+    bool giftCarUnlocked;
+    float slowMoUntil = -1f;
+    float lastSlowMo = -10f;
+    Coroutine crashRoutine;
     // Progresso já enviado para as missões (para mandar só a diferença).
     int reportedCoins, reportedNitros;
     bool reportedRun;
@@ -115,6 +141,8 @@ public class GameManager : MonoBehaviour
         if (track != null && Map.segmentPrefab != null) track.segmentPrefab = Map.segmentPrefab;
         if (traffic != null) traffic.Configure(Map);
         if (biomes != null && Map.biomes != null && Map.biomes.Length > 0) biomes.biomes = Map.biomes;
+        // Natal: a Rodovia vira estrada de neve (a Cidade mantém os biomas e ganha só neve e presentes).
+        if (biomes != null && Season.ChristmasActive && (Map.biomes == null || Map.biomes.Length == 0)) biomes.biomes = Season.ChristmasBiomes;
     }
 
     void OnDestroy()
@@ -164,6 +192,7 @@ public class GameManager : MonoBehaviour
 
         Sfx.I.Engine(State == GameState.Running, Mathf.InverseLerp(startSpeed, maxSpeed * nitroSpeedFactor, Speed));
         if (State != GameState.Running) return;
+        UpdateSlowMo();
 
         float dt = Time.deltaTime;
         BaseSpeed = Mathf.Min(maxSpeed, BaseSpeed + acceleration * dt);
@@ -189,7 +218,28 @@ public class GameManager : MonoBehaviour
         player.InputEnabled = true;
         ui.ShowHud();
         Sfx.I.Click();
+        NativeShare.CountRun();
+        if (Boosts.DoubleActive) ui.Popup("2X MOEDAS ATIVO!", Boosts.Clock(Boosts.DoubleLeft), new Color(1f, 0.85f, 0.2f), 0.9f);
+        else if (Season.ChristmasActive) ui.Popup("FELIZ NATAL!", "pegue os presentes", new Color(1f, 0.4f, 0.4f), 0.9f);
         Telemetry.Log("run_start", ("map", Map?.id ?? "rodovia"), ("car", SaveData.SelectedCar));
+    }
+
+    // ---------- Câmera lenta ----------
+
+    void SlowMo()
+    {
+        if (Time.unscaledTime - lastSlowMo < slowMoCooldown) return;
+        lastSlowMo = Time.unscaledTime;
+        slowMoUntil = Time.unscaledTime + perfectSlowMoSeconds;
+        Time.timeScale = perfectSlowMo;
+    }
+
+    /// <summary>Segura a câmera lenta e depois volta suave ao normal (em tempo real).</summary>
+    void UpdateSlowMo()
+    {
+        if (slowMoUntil < 0f || Time.unscaledTime < slowMoUntil) return;
+        Time.timeScale = Mathf.MoveTowards(Time.timeScale, 1f, Time.unscaledDeltaTime * 4f);
+        if (Time.timeScale >= 1f) slowMoUntil = -1f;
     }
 
     // ---------- Raspão e combo ----------
@@ -220,7 +270,21 @@ public class GameManager : MonoBehaviour
         ui.Popup(perfect ? "RASPÃO PERFEITO!" : "RASPÃO!", $"+{bonus}   x{Multiplier:0.#}", perfect ? new Color(1f, 0.85f, 0.2f) : Color.white, 0.9f);
         cameraFollow.Kick(perfect ? 7f : 4f);
         Sfx.I.NearMiss(Combo);
-        if (perfect) Sfx.I.Perfect();
+        if (perfect)
+        {
+            Sfx.I.Perfect();
+            SlowMo();
+            ui.Flash(new Color(1f, 0.95f, 0.7f, 0.35f));
+            Haptics.Tap();
+        }
+
+        foreach (var a in Announcer)
+        {
+            if (Combo != a.combo) continue;
+            ui.Announce(a.text, a.color);
+            Sfx.I.PowerUp();
+            Telemetry.Log("combo_announce", ("combo", Combo));
+        }
     }
 
     void UpdateCombo(float dt)
@@ -273,7 +337,10 @@ public class GameManager : MonoBehaviour
     public void CollectCoin(Coin coin)
     {
         if (State != GameState.Running) return;
-        RunCoins += Map != null ? Mathf.Max(1, Map.coinValue) : 1;
+        int value = Map != null ? Mathf.Max(1, Map.coinValue) : 1;
+        if (Boosts.DoubleActive) value *= 2;
+        RunCoins += value;
+        if (Season.ChristmasActive) RunGifts++;
         coinStreak++;
         if (!NitroActive) Nitro01 = Mathf.Min(1f, Nitro01 + nitroPerCoin);
         if (coinEffect != null)
@@ -368,6 +435,7 @@ public class GameManager : MonoBehaviour
         BaseSpeed = 0f;
         Combo = 0;
         MagnetTime = 0f;
+        slowMoUntil = -1f;
         player.Crash();
         cameraFollow.Shake(0.35f, 0.35f);
         Haptics.Crash();
@@ -390,7 +458,20 @@ public class GameManager : MonoBehaviour
         BankCoins();
         ReportProgress();
         lastNewBest = newBest;
-        ShowGameOver(newBest, Mathf.Max(best, Score));
+        // Batida cinematográfica: câmera lenta girando em volta do carro, depois a tela de fim.
+        crashRoutine = StartCoroutine(CrashCinematic(newBest, Mathf.Max(best, Score)));
+    }
+
+    System.Collections.IEnumerator CrashCinematic(bool newBest, int best)
+    {
+        cameraFollow.StartOrbit();
+        Time.timeScale = 0.25f;
+        ui.Flash(new Color(1f, 0.35f, 0.25f, 0.22f));
+        for (float t = 0f; t < crashCinematicSeconds; t += Time.unscaledDeltaTime) yield return null;
+        Time.timeScale = 1f;
+        crashRoutine = null;
+        ShowGameOver(newBest, best);
+        NativeShare.MaybeAskReview(newBest);
     }
 
     void ShowGameOver(bool newBest, int best)
@@ -407,7 +488,16 @@ public class GameManager : MonoBehaviour
             canRevive = !revived && AdsManager.Instance.IsRewardedReady,
             canDouble = !doubled && RunCoins >= 10 && AdsManager.Instance.IsRewardedReady,
             missionsReady = Missions.AnyClaimable,
+            gifts = RunGifts,
+            giftTotal = Season.ChristmasActive ? Season.Gifts : -1,
+            giftCarUnlocked = giftCarUnlocked,
         });
+    }
+
+    public void ShareScore()
+    {
+        string map = Map != null ? Map.displayName.ToLowerInvariant() : "rodovia";
+        NativeShare.ShareText($"Fiz {Mathf.Max(Score, SaveData.BestScore):N0} pontos na {map} do Traffic Rush: Raspão! Consegue me passar? {NativeShare.StoreUrl}");
     }
 
     // ---------- Botões ----------
@@ -430,6 +520,8 @@ public class GameManager : MonoBehaviour
     {
         revived = true;
         Telemetry.Log("revive", ("map", Map?.id ?? "rodovia"), ("distance", Mathf.FloorToInt(Distance)));
+        cameraFollow.StopOrbit();
+        Time.timeScale = 1f;
         traffic.ClearUntil(player.transform.position.z, clearDistanceOnRevive);
         BaseSpeed = Mathf.Max(startSpeed, speedBeforeCrash * 0.85f);
         invulnerableUntil = Time.time + invulnerableAfterRevive;
@@ -465,6 +557,7 @@ public class GameManager : MonoBehaviour
         if (State != GameState.Paused) return;
         State = GameState.Running;
         Time.timeScale = 1f;
+        slowMoUntil = -1f;
         ui.ShowHud();
     }
 
@@ -506,6 +599,11 @@ public class GameManager : MonoBehaviour
     /// <summary>Guarda no save as moedas desta corrida que ainda não foram guardadas.</summary>
     void BankCoins()
     {
+        if (RunGifts != bankedGifts)
+        {
+            if (Season.AddGifts(RunGifts - bankedGifts)) giftCarUnlocked = true;
+            bankedGifts = RunGifts;
+        }
         if (RunCoins == bankedCoins) return;
         SaveData.Coins += RunCoins - bankedCoins;
         bankedCoins = RunCoins;

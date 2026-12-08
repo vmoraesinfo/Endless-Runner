@@ -60,6 +60,7 @@ public static partial class GameBuilder
         var segment = BuildRoadSegmentPrefab(mats);
         var citySegment = BuildCitySegment(mats);
         BuildMapCatalog(segment, citySegment, BuildRoadworks());
+        BuildExclusiveCars();
         BuildGarage();
         BuildGameScene(mats, coin, segment, pickups);
         ConfigureProject();
@@ -267,7 +268,8 @@ public static partial class GameBuilder
         var col = root.AddComponent<SphereCollider>();
         col.isTrigger = true;
         col.radius = 0.9f;
-        Primitive(PrimitiveType.Cylinder, "Visual", root.transform, m.coin, Vector3.zero, new Vector3(0.9f, 0.08f, 0.9f), new Vector3(90f, 0f, 0f));
+        var visual = Primitive(PrimitiveType.Cylinder, "Visual", root.transform, m.coin, Vector3.zero, new Vector3(0.9f, 0.08f, 0.9f), new Vector3(90f, 0f, 0f));
+        AddGiftToCoin(root, visual);
         var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabDir + "/Coin.prefab");
         Object.DestroyImmediate(root);
         return prefab;
@@ -364,6 +366,7 @@ public static partial class GameBuilder
             decor.Add(d);
         }
         seg.decorations = decor.ToArray();
+        AddXmasDecor(t, seg, len);
 
         // Nada do cenário precisa projetar sombra além das árvores; economiza no celular.
         foreach (var r in root.GetComponentsInChildren<MeshRenderer>())
@@ -438,7 +441,11 @@ public static partial class GameBuilder
             var info = GarageInfo(prefab);
             int price = info?.price ?? (oldPrices.TryGetValue(prefab, out var p) ? p : Prices[Mathf.Min(i, Prices.Length - 1)]);
             if (i == 0) price = 0;
-            catalog.cars.Add(new CarCatalog.Entry { displayName = info?.name ?? prefab.name, prefab = prefab, price = price });
+            catalog.cars.Add(new CarCatalog.Entry
+            {
+                displayName = info?.name ?? prefab.name, prefab = prefab, price = price,
+                exclusive = info?.exclusive ?? "", factoryPaint = info?.paint ?? 0,
+            });
             i++;
         }
         EditorUtility.SetDirty(catalog);
@@ -516,7 +523,7 @@ public static partial class GameBuilder
     /// <summary>Botão e painel de missões + painel de recompensa diária da garagem.</summary>
     static void BuildGarageMenus(Transform canvas, RectTransform ui, SelectCars select)
     {
-        foreach (var name in new[] { "MissionsPanel", "DailyPanel" })
+        foreach (var name in new[] { "MissionsPanel", "DailyPanel", "Toast" })
         {
             var old = canvas.Find(name);
             if (old != null) Object.DestroyImmediate(old.gameObject);
@@ -536,16 +543,18 @@ public static partial class GameBuilder
         badge.gameObject.AddComponent<Pulse>().amount = 0.15f;
         menus.missionsBadge = badge.gameObject;
 
-        // Painel de missões
+        // Painel de missões (diárias) + baú semanal
         var panel = Stretch(NewRect("MissionsPanel"), canvas);
         panel.gameObject.AddComponent<Image>().color = Dim;
-        var card = Panel(panel, "Card", Card, center, center, Vector2.zero, new Vector2(980, 1300));
-        Text(card, "Title", "MISSÕES", 84, TextAlignmentOptions.Center, Color.white, top, top, new Vector2(0, -100), new Vector2(900, 120));
+        var card = Panel(panel, "Card", Card, center, center, Vector2.zero, new Vector2(980, 1500));
+        Text(card, "Title", "MISSÕES DO DIA", 80, TextAlignmentOptions.Center, Color.white, top, top, new Vector2(0, -95), new Vector2(900, 110));
+        menus.missionsRefreshText = Text(card, "Refresh", "NOVAS MISSÕES EM 0:00:00", 32, TextAlignmentOptions.Center, new Color(0.75f, 0.8f, 0.9f),
+            top, top, new Vector2(0, -175), new Vector2(900, 50));
         UnityAction[] claims = { menus.Claim0, menus.Claim1, menus.Claim2 };
         menus.rows = new GarageMenus.MissionRow[Missions.ActiveCount];
         for (int i = 0; i < Missions.ActiveCount; i++)
         {
-            var row = Panel(card, "Mission" + i, new Color(1f, 1f, 1f, 0.06f), top, top, new Vector2(0, -290 - i * 300), new Vector2(900, 260));
+            var row = Panel(card, "Mission" + i, new Color(1f, 1f, 1f, 0.06f), top, top, new Vector2(0, -330 - i * 290), new Vector2(900, 260));
             var r = new GarageMenus.MissionRow();
             r.description = Text(row, "Description", "Missão", 36, TextAlignmentOptions.Left, Color.white,
                 new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -25), new Vector2(560, 100), new Vector2(0, 1));
@@ -556,26 +565,79 @@ public static partial class GameBuilder
             r.claimLabel = r.claimButton.GetComponentInChildren<TMP_Text>();
             menus.rows[i] = r;
         }
-        Button(card, "Close", "FECHAR", Blue, new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(500, 130), 52, menus.CloseMissions);
+        var weekly = Panel(card, "Weekly", new Color(1f, 0.8f, 0.15f, 0.12f), top, top, new Vector2(0, -1175), new Vector2(900, 190));
+        menus.weeklyText = Text(weekly, "Label", "BAÚ SEMANAL: 0/12 MISSÕES", 34, TextAlignmentOptions.Left, Gold,
+            new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -25), new Vector2(560, 60), new Vector2(0, 1));
+        menus.weeklyFill = Bar(weekly, "Progress", new Vector2(0, 0), new Vector2(330, 50), new Vector2(580, 34), Pill, Gold);
+        menus.weeklyButton = Button(weekly, "Claim", "+1500", Orange, new Vector2(1, 0.5f), new Vector2(-150, 0), new Vector2(240, 120), 38, menus.ClaimWeekly);
+        Button(card, "Close", "FECHAR", Blue, new Vector2(0.5f, 0), new Vector2(0, 100), new Vector2(500, 130), 52, menus.CloseMissions);
         menus.missionsPanel = panel.gameObject;
 
-        // Painel de recompensa diária
+        // Calendário de 7 dias
         var daily = Stretch(NewRect("DailyPanel"), canvas);
         daily.gameObject.AddComponent<Image>().color = Dim;
-        var dCard = Panel(daily, "Card", Card, center, center, Vector2.zero, new Vector2(820, 860));
-        Text(dCard, "Title", "RECOMPENSA DIÁRIA", 64, TextAlignmentOptions.Center, Color.white, top, top, new Vector2(0, -110), new Vector2(760, 110));
-        menus.dailyDayText = Text(dCard, "Day", "DIA 1 DE 7", 44, TextAlignmentOptions.Center, new Color(0.8f, 0.85f, 0.95f), top, top, new Vector2(0, -210), new Vector2(760, 70));
-        var coin = Place(NewRect("CoinIcon"), dCard, center, center, new Vector2(0, 90), new Vector2(170, 170));
+        var dCard = Panel(daily, "Card", Card, center, center, Vector2.zero, new Vector2(980, 1120));
+        Text(dCard, "Title", "RECOMPENSA DIÁRIA", 66, TextAlignmentOptions.Center, Color.white, top, top, new Vector2(0, -90), new Vector2(900, 100));
+        menus.dailyDayText = Text(dCard, "Day", "DIA 1 DE 7", 44, TextAlignmentOptions.Center, Gold, top, top, new Vector2(0, -180), new Vector2(900, 70));
+        menus.calendarDays = new Image[DailyReward.Days];
+        menus.calendarLabels = new TMP_Text[DailyReward.Days];
+        menus.calendarChecks = new GameObject[DailyReward.Days];
+        for (int i = 0; i < DailyReward.Days; i++)
+        {
+            float x = (i - (DailyReward.Days - 1) * 0.5f) * 132f;
+            var box = Panel(dCard, "Day" + (i + 1), new Color(1f, 1f, 1f, 0.07f), top, top, new Vector2(x, -340), new Vector2(124, 170));
+            menus.calendarDays[i] = box.GetComponent<Image>();
+            menus.calendarLabels[i] = Text(box, "Label", $"DIA {i + 1}\n50", 26, TextAlignmentOptions.Center, Color.white,
+                Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-10, -20));
+            var check = Place(NewRect("Check"), box, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-14, -14), new Vector2(44, 44));
+            var checkImg = check.gameObject.AddComponent<Image>();
+            checkImg.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
+            checkImg.color = Green;
+            checkImg.raycastTarget = false;
+            Text(check, "Ok", "OK", 18, TextAlignmentOptions.Center, Color.white, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            menus.calendarChecks[i] = check.gameObject;
+        }
+        var coin = Place(NewRect("CoinIcon"), dCard, top, top, new Vector2(-170, -560), new Vector2(140, 140));
         var coinImg = coin.gameObject.AddComponent<Image>();
         coinImg.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
         coinImg.color = Gold;
         coinImg.raycastTarget = false;
         coin.gameObject.AddComponent<Pulse>();
-        menus.dailyRewardText = Text(dCard, "Reward", "+50", 100, TextAlignmentOptions.Center, Gold, center, center, new Vector2(0, -80), new Vector2(700, 120));
-        Text(dCard, "Hint", "Volte amanhã para ganhar mais!", 34, TextAlignmentOptions.Center, new Color(0.75f, 0.8f, 0.9f),
-            new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 215), new Vector2(760, 56));
-        Button(dCard, "Claim", "PEGAR", Green, new Vector2(0.5f, 0), new Vector2(0, 120), new Vector2(500, 140), 60, menus.ClaimDaily);
+        menus.dailyRewardText = Text(dCard, "Reward", "+50", 110, TextAlignmentOptions.Left, Gold, top, top, new Vector2(110, -560), new Vector2(400, 140));
+        Text(dCard, "Hint", "Volte todo dia! O dia 7 dá um carro exclusivo.", 32, TextAlignmentOptions.Center, new Color(0.75f, 0.8f, 0.9f),
+            top, top, new Vector2(0, -690), new Vector2(900, 56));
+        Button(dCard, "Claim", "PEGAR", Green, new Vector2(0.5f, 0), new Vector2(0, 250), new Vector2(560, 140), 60, menus.ClaimDaily);
+        var dbl = Button(dCard, "ClaimDouble", "PEGAR 2X (VÍDEO)", Purple, new Vector2(0.5f, 0), new Vector2(0, 95), new Vector2(560, 120), 44, menus.ClaimDailyDouble);
+        dbl.gameObject.AddComponent<Pulse>().amount = 0.03f;
+        menus.dailyDoubleButton = dbl.gameObject;
         menus.dailyPanel = daily.gameObject;
+
+        // Baú grátis e 2x moedas (vídeo): botões nas laterais, acima das setas.
+        var chest = Button(ui, "ChestButton", "BAÚ\nGRÁTIS", new Color(0.85f, 0.45f, 0.1f), new Vector2(0, 0.5f), new Vector2(100, 60), new Vector2(170, 160), 36, menus.OpenChest);
+        chest.gameObject.AddComponent<Pulse>().amount = 0.05f;
+        menus.chestButton = chest;
+        menus.chestLabel = chest.GetComponentInChildren<TMP_Text>();
+        var dc = Button(ui, "DoubleCoinsButton", "2X\nMOEDAS", new Color(0.15f, 0.65f, 0.55f), new Vector2(1, 0.5f), new Vector2(-100, 60), new Vector2(170, 160), 36, menus.StartDoubleCoins);
+        menus.doubleCoinsButton = dc;
+        menus.doubleCoinsLabel = dc.GetComponentInChildren<TMP_Text>();
+
+        // Faixa do evento de Natal (acima do seletor de pista); toque mostra a Picape do Noel.
+        var ev = Place(NewRect("EventBar"), ui, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 640), new Vector2(940, 110));
+        var evImg = ev.gameObject.AddComponent<Image>();
+        evImg.sprite = roundSprite;
+        evImg.type = Image.Type.Sliced;
+        evImg.color = new Color(0.7f, 0.1f, 0.15f, 0.92f);
+        var evButton = ev.gameObject.AddComponent<Button>();
+        UnityEventTools.AddPersistentListener(evButton.onClick, menus.ShowEventCar);
+        menus.eventText = Text(ev, "Label", "NATAL", 30, TextAlignmentOptions.Center, Color.white,
+            new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(900, 56), new Vector2(0.5f, 1));
+        menus.eventFill = Bar(ev, "Progress", new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(860, 24), new Color(0f, 0f, 0f, 0.35f), new Color(0.3f, 0.95f, 0.45f));
+        menus.eventRoot = ev.gameObject;
+
+        // Aviso flutuante ("+230 MOEDAS!"), acima de todos os painéis.
+        menus.toast = Text(canvas, "Toast", "", 64, TextAlignmentOptions.Center, Gold,
+            new Vector2(0.5f, 0.62f), new Vector2(0.5f, 0.62f), Vector2.zero, new Vector2(1000, 140));
+        menus.toast.transform.SetAsLastSibling();
     }
 
     static void PlaceArrow(Transform canvas, string name, string icon, Vector2 anchor, Vector2 pos)
@@ -708,6 +770,7 @@ public static partial class GameBuilder
         lSize.enabled = false;
         lines.GetComponent<ParticleSystemRenderer>().alignment = ParticleSystemRenderSpace.Local;
         follow.speedLines = lines;
+        BuildSnow(camGo.transform, new Vector3(0f, 4f, 30f), new Vector3(34f, 1f, 36f), 3.5f, 8f);
         camGo.transform.position = new Vector3(0, 6.5f, -10.5f);
 
         var track = new GameObject("Track").AddComponent<TrackGenerator>();
@@ -792,6 +855,18 @@ public static partial class GameBuilder
         template.gameObject.SetActive(false);
         ui.popupRoot = popupRoot;
 
+        // Narrador do combo ("INSANO!") e clarão da câmera lenta.
+        ui.announcer = Text(hud, "Announcer", "INSANO!", 150, TextAlignmentOptions.Center, Gold,
+            new Vector2(0.5f, 0.78f), new Vector2(0.5f, 0.78f), Vector2.zero, new Vector2(1000, 220));
+        ui.announcer.enableAutoSizing = false;
+        ui.announcer.fontStyle = FontStyles.Italic;
+        ui.announcer.gameObject.SetActive(false);
+        var flashRt = Stretch(NewRect("Flash"), canvasGo.transform);
+        ui.flash = flashRt.gameObject.AddComponent<Image>();
+        ui.flash.raycastTarget = false;
+        ui.flash.color = new Color(1f, 1f, 1f, 0f);
+        flashRt.gameObject.SetActive(false);
+
         // Início
         var start = Stretch(NewRect("StartPanel"), safe);
         ui.startPanel = start.gameObject;
@@ -832,7 +907,7 @@ public static partial class GameBuilder
         var over = Stretch(NewRect("GameOverPanel"), safe.parent);
         ui.gameOverPanel = over.gameObject;
         over.gameObject.AddComponent<Image>().color = Dim;
-        var oCard = Panel(over, "Card", Card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(880, 1480));
+        var oCard = Panel(over, "Card", Card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(880, 1560));
         Text(oCard, "Title", "BATEU!", 96, TextAlignmentOptions.Center, new Color(1f, 0.4f, 0.35f), top, top, new Vector2(0, -100), new Vector2(800, 130));
         ui.goScoreText = Text(oCard, "Score", "0", 120, TextAlignmentOptions.Center, Color.white, top, top, new Vector2(0, -240), new Vector2(800, 150));
         var newBest = Panel(oCard, "NewBest", Gold, top, top, new Vector2(0, -345), new Vector2(460, 66));
@@ -842,14 +917,16 @@ public static partial class GameBuilder
         ui.goBestText = Text(oCard, "Best", "RECORDE: 0", 42, TextAlignmentOptions.Center, new Color(0.8f, 0.85f, 0.95f), top, top, new Vector2(0, -425), new Vector2(800, 64));
         ui.goStatsText = Text(oCard, "Stats", "", 34, TextAlignmentOptions.Center, new Color(0.75f, 0.8f, 0.9f), top, top, new Vector2(0, -490), new Vector2(820, 60));
         ui.goCoinsText = Text(oCard, "Coins", "+0 moedas", 50, TextAlignmentOptions.Center, Gold, top, top, new Vector2(0, -565), new Vector2(800, 76));
-        var revive = Button(oCard, "Revive", "CONTINUAR (VÍDEO)", Purple, top, new Vector2(0, -710), new Vector2(700, 140), 48, gm.Revive);
+        ui.goGiftsText = Text(oCard, "Gifts", "", 32, TextAlignmentOptions.Center, new Color(1f, 0.5f, 0.5f), top, top, new Vector2(0, -630), new Vector2(820, 56));
+        var revive = Button(oCard, "Revive", "CONTINUAR (VÍDEO)", Purple, top, new Vector2(0, -770), new Vector2(700, 140), 48, gm.Revive);
         revive.gameObject.AddComponent<Pulse>().amount = 0.03f;
         ui.reviveButton = revive.gameObject;
-        ui.doubleButton = Button(oCard, "DoubleCoins", "DOBRAR MOEDAS (VÍDEO)", Orange, top, new Vector2(0, -870), new Vector2(700, 140), 44, gm.DoubleCoins).gameObject;
-        Button(oCard, "Restart", "JOGAR DE NOVO", Green, top, new Vector2(0, -1030), new Vector2(700, 140), 56, gm.Restart);
-        Button(oCard, "Garage", "GARAGEM", Blue, top, new Vector2(0, -1190), new Vector2(700, 140), 56, gm.GoToGarage);
+        ui.doubleButton = Button(oCard, "DoubleCoins", "DOBRAR MOEDAS (VÍDEO)", Orange, top, new Vector2(0, -930), new Vector2(700, 140), 44, gm.DoubleCoins).gameObject;
+        Button(oCard, "Restart", "JOGAR DE NOVO", Green, top, new Vector2(0, -1090), new Vector2(700, 140), 56, gm.Restart);
+        Button(oCard, "Garage", "GARAGEM", Blue, top, new Vector2(-180, -1250), new Vector2(340, 140), 50, gm.GoToGarage);
+        Button(oCard, "Share", "DESAFIAR", new Color(0.15f, 0.65f, 0.55f), top, new Vector2(180, -1250), new Vector2(340, 140), 50, gm.ShareScore);
         ui.missionsHint = Text(oCard, "MissionsHint", "MISSÃO CONCLUÍDA! RESGATE NA GARAGEM", 34, TextAlignmentOptions.Center, Gold,
-            top, top, new Vector2(0, -1320), new Vector2(820, 60)).gameObject;
+            top, top, new Vector2(0, -1385), new Vector2(820, 60)).gameObject;
 
         pause.gameObject.SetActive(false);
         over.gameObject.SetActive(false);
