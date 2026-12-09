@@ -59,3 +59,7 @@ Assets/Plugins/Android/FirebaseCrashlytics.androidlib/
 Assets/Plugins/Android/FirebaseCrashlytics.androidlib.meta
 Assets/StreamingAssets/
 Assets/StreamingAssets.meta
+
+# Gerados a cada build pelo Performance Testing do Unity
+/Assets/Resources/PerformanceTestRun*.json
+/Assets/Resources/PerformanceTestRun*.json.meta
