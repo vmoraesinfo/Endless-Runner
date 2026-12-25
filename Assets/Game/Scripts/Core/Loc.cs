@@ -179,7 +179,7 @@ public static class Loc
              "DESLIZA PARA CAMBIAR DE CARRIL\n<color=#FFD633>ESQUIVA AL ÚLTIMO SEGUNDO = ROCE</color>\n<color=#5AD8FF>DESLIZA HACIA ARRIBA = NITRO</color>"),
         ["GARAGEM"] = ("GARAGE", "GARAJE"),
         ["RASPÃO!"] = ("NEAR MISS!", "¡ROCE!"),
-        ["RASPÃO PERFEITO!"] = ("PERFECT NEAR MISS!", "¡ROCE PERFECTO!"),
+        ["TIROU TINTA!"] = ("PAINT SCRAPED!", "¡SACASTE PINTURA!"),
         ["NITRO PRONTO!"] = ("NITRO READY!", "¡NITRO LISTO!"),
         ["NITRO PRONTO"] = ("NITRO READY", "NITRO LISTO"),
         ["NITRO!"] = ("NITRO!", "¡NITRO!"),
@@ -213,8 +213,8 @@ public static class Loc
         ["JOGAR DE NOVO"] = ("PLAY AGAIN", "JUGAR DE NUEVO"),
         ["DESAFIAR"] = ("CHALLENGE", "DESAFIAR"),
         ["MISSÃO CONCLUÍDA! RESGATE NA GARAGEM"] = ("MISSION COMPLETE! CLAIM IT IN THE GARAGE", "¡MISIÓN CUMPLIDA! RECÓGELA EN EL GARAJE"),
-        ["Fiz {0:N0} pontos na {1} do Traffic Rush: Raspão! Consegue me passar? {2}"] =
-            ("I scored {0:N0} points on {1} in Traffic Rush! Can you beat me? {2}", "¡Hice {0:N0} puntos en {1} en Traffic Rush! ¿Puedes superarme? {2}"),
+        ["Fiz {0:N0} pontos na {1} do Tira Tinta! Consegue me passar? {2}"] =
+            ("I scored {0:N0} points on {1} in Tira Tinta! Can you beat me? {2}", "¡Hice {0:N0} puntos en {1} en Tira Tinta! ¿Puedes superarme? {2}"),
 
         // ---------- Notificações ----------
         ["Lembretes"] = ("Reminders", "Recordatorios"),

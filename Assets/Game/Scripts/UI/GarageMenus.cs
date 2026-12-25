@@ -112,7 +112,7 @@ public class GarageMenus : MonoBehaviour
             int d = i + 1;
             bool done = d <= claimed;
             bool today = d == day;
-            calendarDays[i].color = today ? new Color(0.22f, 0.72f, 0.35f) : done ? new Color(1f, 1f, 1f, 0.12f)
+            calendarDays[i].color = today ? new Color(0.95f, 0.18f, 0.27f) : done ? new Color(1f, 1f, 1f, 0.12f)
                 : d == DailyReward.Days ? new Color(0.85f, 0.6f, 0.1f) : new Color(1f, 1f, 1f, 0.07f);
             calendarChecks[i].SetActive(done);
             calendarLabels[i].text = d == DailyReward.Days && DailyReward.CarPending
@@ -364,7 +364,7 @@ public class GarageMenus : MonoBehaviour
             int price = Upgrades.NextPrice(row.type);
             row.description.text = Upgrades.Describe(row.type);
             for (int i = 0; i < row.pips.Length; i++)
-                row.pips[i].color = i < level ? new Color(1f, 0.8f, 0.15f) : new Color(1f, 1f, 1f, 0.15f);
+                row.pips[i].color = i < level ? new Color(1f, 0.84f, 0.04f) : new Color(1f, 1f, 1f, 0.15f);
             row.buyButton.interactable = price >= 0 && SaveData.Coins >= price;
             row.buyLabel.text = price < 0 ? Loc.T("MÁXIMO") : Loc.F("MELHORAR {0}", price);
         }

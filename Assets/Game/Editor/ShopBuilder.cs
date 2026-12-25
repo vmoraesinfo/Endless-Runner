@@ -21,7 +21,7 @@ public static partial class GameBuilder
         var center = new Vector2(0.5f, 0.5f);
 
         // Botão "MELHORIAS" no canto direito, espelhando o de missões.
-        Button(ui, "UpgradesButton", "MELHORIAS", Purple, new Vector2(0, 1), new Vector2(450, -75), new Vector2(280, 100), 38, menus.OpenUpgrades);
+        Button(ui, "UpgradesButton", "MELHORIAS", Video, new Vector2(0, 1), new Vector2(450, -75), new Vector2(280, 100), 38, menus.OpenUpgrades);
 
         // Painel de melhorias
         var panel = Stretch(NewRect("UpgradesPanel"), canvas);
@@ -39,7 +39,7 @@ public static partial class GameBuilder
                 new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -25), new Vector2(520, 70), new Vector2(0, 1));
             var r = new GarageMenus.UpgradeRow { type = types[i] };
             r.description = Text(row, "Description", "", 32, TextAlignmentOptions.Left, new Color(0.8f, 0.85f, 0.95f),
-                new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -100), new Vector2(560, 60), new Vector2(0, 1));
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -100), new Vector2(520, 60), new Vector2(0, 1));
             r.pips = new Image[Upgrades.MaxLevel];
             for (int p = 0; p < Upgrades.MaxLevel; p++)
             {
@@ -50,11 +50,11 @@ public static partial class GameBuilder
                 img.raycastTarget = false;
                 r.pips[p] = img;
             }
-            r.buyButton = Button(row, "Buy", "MELHORAR", Green, new Vector2(1, 0.5f), new Vector2(-170, 0), new Vector2(290, 130), 36, buys[i]);
+            r.buyButton = Button(row, "Buy", "MELHORAR", Primary, new Vector2(1, 0.5f), new Vector2(-170, 0), new Vector2(290, 130), 36, buys[i]);
             r.buyLabel = r.buyButton.GetComponentInChildren<TMP_Text>();
             menus.upgradeRows[i] = r;
         }
-        Button(card, "Close", "FECHAR", Blue, new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(500, 130), 52, menus.CloseUpgrades);
+        Button(card, "Close", "FECHAR", Secondary, new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(500, 130), 52, menus.CloseUpgrades);
         menus.upgradesPanel = panel.gameObject;
         // Fica acima dos outros painéis da garagem.
         panel.SetAsLastSibling();
@@ -80,9 +80,9 @@ public static partial class GameBuilder
         Text(card, "Title", "LOJA", 84, TextAlignmentOptions.Center, Color.white, top, top, new Vector2(0, -90), new Vector2(900, 110));
 
         menus.noAdsButton = Offer(card, "NoAds", -290, "SEM ANÚNCIOS",
-            "Tira o banner e os anúncios entre partidas.\nVídeos com prêmio continuam opcionais.", Purple, menus.BuyNoAds, out menus.noAdsPrice);
+            "Tira o banner e os anúncios entre partidas.\nVídeos com prêmio continuam opcionais.", Video, menus.BuyNoAds, out menus.noAdsPrice);
         Offer(card, "Starter", -610, "PACOTE INICIAL",
-            $"+{Purchases.StarterCoins} moedas para comprar\ncarros e melhorias agora.", Orange, menus.BuyStarter, out menus.starterPrice);
+            $"+{Purchases.StarterCoins} moedas para comprar\ncarros e melhorias agora.", Accent, menus.BuyStarter, out menus.starterPrice);
 
         // Pacotes de moedas: três cartões lado a lado.
         Text(card, "PacksTitle", "PACOTES DE MOEDAS", 44, TextAlignmentOptions.Center, Gold, top, top, new Vector2(0, -810), new Vector2(900, 64));
@@ -98,18 +98,18 @@ public static partial class GameBuilder
             coinImg.color = Gold;
             coinImg.raycastTarget = false;
             Text(tile, "Amount", Purchases.CoinPacks[i].coins.ToString(), 48, TextAlignmentOptions.Center, Gold, top, top, new Vector2(0, -120), new Vector2(260, 60));
-            var buy = Button(tile, "Buy", Purchases.CoinPacks[i].fallback, Green, new Vector2(0.5f, 0), new Vector2(0, 55), new Vector2(240, 90), 36, packBuys[i]);
+            var buy = Button(tile, "Buy", Purchases.CoinPacks[i].fallback, Primary, new Vector2(0.5f, 0), new Vector2(0, 55), new Vector2(240, 90), 36, packBuys[i]);
             menus.coinPackPrices[i] = buy.GetComponentInChildren<TMP_Text>();
             if (badges[i] != null)
             {
-                var badge = Panel(tile, "Badge", i == 1 ? new Color(0.9f, 0.25f, 0.3f) : Purple, top, top, new Vector2(0, 8), new Vector2(220, 46));
+                var badge = Panel(tile, "Badge", i == 1 ? new Color(0.9f, 0.25f, 0.3f) : Video, top, top, new Vector2(0, 8), new Vector2(220, 46));
                 Text(badge, "Label", badges[i], 24, TextAlignmentOptions.Center, Color.white, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             }
         }
 
         menus.shopStatus = Text(card, "Status", "", 32, TextAlignmentOptions.Center, Gold, top, top, new Vector2(0, -1160), new Vector2(900, 56));
-        Button(card, "Restore", "RESTAURAR COMPRAS", Gray, new Vector2(0.5f, 0), new Vector2(0, 230), new Vector2(520, 100), 34, menus.RestorePurchases);
-        Button(card, "Close", "FECHAR", Blue, new Vector2(0.5f, 0), new Vector2(0, 90), new Vector2(500, 130), 52, menus.CloseShop);
+        Button(card, "Restore", "RESTAURAR COMPRAS", Neutral, new Vector2(0.5f, 0), new Vector2(0, 230), new Vector2(520, 100), 34, menus.RestorePurchases);
+        Button(card, "Close", "FECHAR", Secondary, new Vector2(0.5f, 0), new Vector2(0, 90), new Vector2(500, 130), 52, menus.CloseShop);
         menus.shopPanel = panel.gameObject;
         panel.gameObject.SetActive(false);
     }
@@ -173,6 +173,8 @@ public static partial class GameBuilder
             Text(lockGo, "Price", Paints.Price.ToString(), 28, TextAlignmentOptions.Center, Gold, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             picker.locks[i] = lockGo.gameObject;
         }
+        // Fundo escuro: a lâmpada branca da garagem apagava o texto.
+        Panel(root, "LabelBack", Pill, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 22), new Vector2(620, 56));
         picker.label = Text(root, "Label", "PINTURA", 30, TextAlignmentOptions.Center, Color.white,
             new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 22), new Vector2(920, 44));
     }

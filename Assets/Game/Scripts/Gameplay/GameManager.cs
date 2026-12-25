@@ -28,6 +28,7 @@ public class GameManager : MonoBehaviour
     public GameUI ui;
     public ParticleSystem crashEffect;
     public ParticleSystem coinEffect;
+    public ParticleSystem paintEffect;
 
     [Header("Velocidade (m/s)")]
     public float startSpeed = 20f;
@@ -396,8 +397,13 @@ public class GameManager : MonoBehaviour
         Nitro01 = Mathf.Min(1f, Nitro01 + (perfect ? nitroPerPerfect : nitroPerNearMiss));
         if (!wasReady && Nitro01 >= 1f) ui.Popup("NITRO PRONTO!", "deslize para cima", new Color(0.4f, 0.85f, 1f), 1.2f);
 
-        ui.Popup(perfect ? "RASPÃO PERFEITO!" : "RASPÃO!", $"+{bonus}   x{Multiplier:0.#}", perfect ? new Color(1f, 0.85f, 0.2f) : Color.white, 0.9f);
+        ui.Popup(perfect ? "TIROU TINTA!" : "RASPÃO!", $"+{bonus}   x{Multiplier:0.#}", perfect ? new Color(1f, 0.85f, 0.2f) : Color.white, 0.9f);
         cameraFollow.Kick(perfect ? 7f : 4f);
+        if (paintEffect != null)
+        {
+            paintEffect.transform.position = player.transform.position + Vector3.up * 0.7f + Vector3.forward * 1.5f;
+            paintEffect.Emit(perfect ? 40 : 20);
+        }
         Sfx.I.NearMiss(Combo);
         if (perfect)
         {
@@ -639,7 +645,7 @@ public class GameManager : MonoBehaviour
     public void ShareScore()
     {
         string map = Loc.T(Map != null ? Map.displayName : "RODOVIA");
-        NativeShare.ShareText(Loc.F("Fiz {0:N0} pontos na {1} do Traffic Rush: Raspão! Consegue me passar? {2}", Mathf.Max(Score, SaveData.BestScore), map, NativeShare.StoreUrl));
+        NativeShare.ShareText(Loc.F("Fiz {0:N0} pontos na {1} do Tira Tinta! Consegue me passar? {2}", Mathf.Max(Score, SaveData.BestScore), map, NativeShare.StoreUrl));
     }
 
     // ---------- Botões ----------

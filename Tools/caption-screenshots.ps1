@@ -60,15 +60,25 @@ foreach ($lang in $Langs) {
         $g = [System.Drawing.Graphics]::FromImage($bmp)
         $g.SmoothingMode = 'AntiAlias'; $g.InterpolationMode = 'HighQualityBicubic'; $g.TextRenderingHint = 'AntiAliasGridFit'
 
-        # Fundo em degradê (azul-noite → roxo).
+        # Fundo em amarelo pop com retícula de quadrinhos.
         $bg = New-Object System.Drawing.Drawing2D.LinearGradientBrush((New-Object System.Drawing.Point(0, 0)), (New-Object System.Drawing.Point(0, $H)),
-            [System.Drawing.Color]::FromArgb(255, 18, 22, 48), [System.Drawing.Color]::FromArgb(255, 70, 30, 110))
+            [System.Drawing.Color]::FromArgb(255, 255, 218, 20), [System.Drawing.Color]::FromArgb(255, 255, 172, 0))
         $g.FillRectangle($bg, 0, 0, $W, $H)
+        $ink = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 18, 18, 20))
+        $dots = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(150, 250, 125, 0))
+        for ($row = 0; $row -lt 56; $row++) {
+            $rad = [Math]::Abs($row - 6) * 0.42
+            for ($col = -1; $col -lt 32; $col++) {
+                $dx = $col * 36 + ($row % 2) * 18
+                $g.FillEllipse($dots, [float]($dx - $rad), [float]($row * 36 - $rad), [float](2 * $rad), [float](2 * $rad))
+            }
+        }
 
-        # Screenshot reduzido embaixo, com moldura branca.
+        # Screenshot reduzido embaixo, com borda de adesivo (preto por fora, branco por dentro).
         $shot = [System.Drawing.Image]::FromFile($files[$i].FullName)
         $sh = $H - $band - 40; $sw = [int]($shot.Width * $sh / $shot.Height); $x = [int](($W - $sw) / 2); $y = $band
-        $g.FillRectangle([System.Drawing.Brushes]::White, $x - 8, $y - 8, $sw + 16, $sh + 16)
+        $g.FillRectangle($ink, $x - 22, $y - 22, $sw + 44, $sh + 44)
+        $g.FillRectangle([System.Drawing.Brushes]::White, $x -  14, $y - 14, $sw + 28, $sh + 28)
         $g.DrawImage($shot, $x, $y, $sw, $sh)
         $shot.Dispose()
 
@@ -77,11 +87,8 @@ foreach ($lang in $Langs) {
         $center = New-Object System.Drawing.StringFormat; $center.Alignment = 'Center'
         $title = Fit-Font $g $c[0] 92 1000
         $sub = Fit-Font $g $c[1] 46 1000
-        $shadow = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(140, 0, 0, 0))
-        $gold = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 255, 205, 40))
-        $g.DrawString($c[0], $title, $shadow, (New-Object System.Drawing.RectangleF(4, 94, $W, 140)), $center)
-        $g.DrawString($c[0], $title, $gold, (New-Object System.Drawing.RectangleF(0, 90, $W, 140)), $center)
-        $g.DrawString($c[1], $sub, [System.Drawing.Brushes]::White, (New-Object System.Drawing.RectangleF(0, 225, $W, 90)), $center)
+        $g.DrawString($c[0], $title, $ink, (New-Object System.Drawing.RectangleF(0, 90, $W, 140)), $center)
+        $g.DrawString($c[1], $sub, $ink, (New-Object System.Drawing.RectangleF(0, 225, $W, 90)), $center)
 
         $dest = Join-Path $out ("{0:00}.png" -f ($i + 1))
         $bmp.Save($dest, [System.Drawing.Imaging.ImageFormat]::Png)

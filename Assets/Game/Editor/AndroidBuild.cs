@@ -41,21 +41,27 @@ public static class AndroidBuild
     }
 
     /// <summary>
-    /// Gera o .aab de produção assinado para a Play Store em Builds/TrafficRush.aab.
+    /// Gera o .aab de produção assinado para a Play Store em Builds/TiraTinta.aab.
     /// A senha NUNCA fica no projeto: vem das variáveis de ambiente
-    ///   TRAFFICRUSH_KEYSTORE_PASS (obrigatória) e TRAFFICRUSH_KEY_PASS (opcional, padrão = a mesma),
-    ///   TRAFFICRUSH_KEYSTORE (opcional, padrão C:/projects/trafficrush.keystore).
+    ///   TIRATINTA_KEYSTORE_PASS (obrigatória) e TIRATINTA_KEY_PASS (opcional, padrão = a mesma),
+    ///   TIRATINTA_KEYSTORE (opcional, padrão C:/projects/trafficrush.keystore).
     /// Cada envio para a loja precisa de um versionCode maior: passe -versionCode N na linha de comando.
     /// </summary>
     public static void BuildRelease()
     {
-        string keystore = Environment.GetEnvironmentVariable("TRAFFICRUSH_KEYSTORE") ?? "C:/projects/trafficrush.keystore";
-        string storePass = Environment.GetEnvironmentVariable("TRAFFICRUSH_KEYSTORE_PASS");
-        string keyPass = Environment.GetEnvironmentVariable("TRAFFICRUSH_KEY_PASS") ?? storePass;
+        string keystore = Environment.GetEnvironmentVariable("TIRATINTA_KEYSTORE") ?? "C:/projects/trafficrush.keystore";
+        string storePass = Environment.GetEnvironmentVariable("TIRATINTA_KEYSTORE_PASS");
+        string keyPass = Environment.GetEnvironmentVariable("TIRATINTA_KEY_PASS") ?? storePass;
         if (!File.Exists(keystore) || string.IsNullOrEmpty(storePass))
         {
-            Debug.LogError($"[AndroidBuild] Keystore não encontrada ({keystore}) ou senha não definida em TRAFFICRUSH_KEYSTORE_PASS.");
+            Debug.LogError($"[AndroidBuild] Keystore não encontrada ({keystore}) ou senha não definida em TIRATINTA_KEYSTORE_PASS.");
             if (Application.isBatchMode) EditorApplication.Exit(2);
+            return;
+        }
+
+        if (!ServicesReady())
+        {
+            if (Application.isBatchMode) EditorApplication.Exit(3);
             return;
         }
 
@@ -75,7 +81,7 @@ public static class AndroidBuild
         EditorUserBuildSettings.buildAppBundle = true;
         ResolveAndroidDependencies();
 
-        const string output = "Builds/TrafficRush.aab";
+        const string output = "Builds/TiraTinta.aab";
         Directory.CreateDirectory(Path.GetDirectoryName(output));
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
@@ -92,6 +98,28 @@ public static class AndroidBuild
         PlayerSettings.Android.keyaliasPass = "";
         PlayerSettings.Android.useCustomKeystore = false;
         if (Application.isBatchMode) EditorApplication.Exit(summary.result == BuildResult.Succeeded ? 0 : 1);
+    }
+
+    /// <summary>
+    /// O app novo precisa do próprio cadastro no Firebase e no AdMob: publicar com os do app antigo
+    /// mistura os dados e pode bloquear os anúncios.
+    /// </summary>
+    static bool ServicesReady()
+    {
+        const string firebase = "Assets/google-services.json";
+        bool ok = true;
+        if (!File.Exists(firebase) || !File.ReadAllText(firebase).Contains("\"" + GameBuilder.PackageId + "\""))
+        {
+            ok = false;
+            Debug.LogError($"[AndroidBuild] BLOQUEADO: {firebase} não tem o app {GameBuilder.PackageId}. Cadastre no Firebase e baixe o arquivo novo.");
+        }
+        var ads = AssetDatabase.LoadAssetAtPath<AdsSettings>("Assets/Game/Resources/AdsSettings.asset");
+        if (ads == null || ads.androidAppId == GameBuilder.LegacyAdMobAppId)
+        {
+            ok = false;
+            Debug.LogError("[AndroidBuild] BLOQUEADO: os IDs do AdMob ainda são do app antigo. Crie o app Tira Tinta no AdMob e troque os 4 IDs.");
+        }
+        return ok;
     }
 
     /// <summary>

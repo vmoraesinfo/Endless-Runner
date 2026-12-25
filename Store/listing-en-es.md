@@ -9,7 +9,7 @@ For screenshots, use `screenshots/en/` for English and `screenshots/es/` for Spa
 ## English (en-US)
 
 ### Title (max. 30)
-Traffic Rush: Near Miss
+Tira Tinta: Near Miss Racing
 
 ### Short description (max. 80)
 Dodge at the last second, fill your nitro and send traffic flying!
@@ -17,7 +17,7 @@ Dodge at the last second, fill your nitro and send traffic flying!
 ### Full description
 The closer you pass, the more points you score! 🚗💨
 
-Traffic Rush is a 3-lane endless racing game where daring pays off. Swipe to change lanes, dodge cars at the very last moment and pull off NEAR MISSES to multiply your score up to x5.
+Tira Tinta is a 3-lane endless racing game where daring pays off. Swipe to change lanes, dodge cars at the very last moment and pull off NEAR MISSES to multiply your score up to x5.
 
 ⚡ NEAR MISS + COMBO
 Cutting in right next to the car ahead gives bonus points and raises your multiplier. Chain them for explosive scores — with slow-motion on every perfect near miss.
@@ -50,7 +50,7 @@ Quick runs, simple controls and that "just one more" feeling. Ready to cut throu
 ## Español (es-419)
 
 ### Título (máx. 30)
-Traffic Rush: Roce Extremo
+Tira Tinta: Roce Extremo
 
 ### Descripción corta (máx. 80)
 ¡Esquiva al último segundo, llena el nitro y manda el tráfico a volar!
@@ -58,7 +58,7 @@ Traffic Rush: Roce Extremo
 ### Descripción completa
 ¡Cuanto más cerca pasas, más puntos ganas! 🚗💨
 
-Traffic Rush es un juego de carreras infinitas de 3 carriles donde la audacia vale oro. Desliza para cambiar de carril, esquiva los autos en el último instante y haz ROCES para multiplicar tus puntos hasta x5.
+Tira Tinta es un juego de carreras infinitas de 3 carriles donde la audacia vale oro. Desliza para cambiar de carril, esquiva los autos en el último instante y haz ROCES para multiplicar tus puntos hasta x5.
 
 ⚡ ROCE + COMBO
 Cambiar de carril justo al lado del auto de adelante da bonus y sube el multiplicador. Encadénalos para puntajes explosivos, con cámara lenta en cada roce perfecto.

@@ -1,4 +1,4 @@
-# Gera o .aab assinado para a Play Store (Builds/TrafficRush.aab).
+# Gera o .aab assinado para a Play Store (Builds/TiraTinta.aab).
 # Uso (Unity fechada, na raiz do projeto):  & .\Tools\build-release.ps1 [-VersionCode 2]
 # A senha da keystore é pedida aqui e só existe enquanto o script roda; nada é salvo em disco.
 param([int]$VersionCode = 1)
@@ -15,7 +15,7 @@ if ($aberto) { Write-Host "Feche o Unity antes (o projeto esta aberto nele) e ro
 $secure = Read-Host -AsSecureString 'Senha da keystore'
 $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
 try {
-    $env:TRAFFICRUSH_KEYSTORE_PASS = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+    $env:TIRATINTA_KEYSTORE_PASS = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
     Write-Host "Gerando o .aab (versionCode $VersionCode). Leva uns 5-10 minutos..." -ForegroundColor Cyan
     $p = Start-Process -FilePath $unity -Wait -PassThru -ArgumentList @(
         '-batchmode', '-quit', '-buildTarget', 'Android',
@@ -25,12 +25,15 @@ try {
         '-logFile', "`"$project\Logs\release.log`"")
 }
 finally {
-    Remove-Item Env:\TRAFFICRUSH_KEYSTORE_PASS -ErrorAction SilentlyContinue
+    Remove-Item Env:\TIRATINTA_KEYSTORE_PASS -ErrorAction SilentlyContinue
     [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
 }
 
-if ($p.ExitCode -eq 0 -and (Test-Path "$project\Builds\TrafficRush.aab")) {
-    Write-Host "PRONTO: $project\Builds\TrafficRush.aab" -ForegroundColor Green
+if ($p.ExitCode -eq 0 -and (Test-Path "$project\Builds\TiraTinta.aab")) {
+    Write-Host "PRONTO: $project\Builds\TiraTinta.aab" -ForegroundColor Green
+} elseif ($p.ExitCode -eq 3) {
+    Write-Host "BLOQUEADO: falta cadastrar o app novo no Firebase e/ou AdMob:" -ForegroundColor Red
+    Select-String -Path "$project\Logs\release.log" -Pattern "BLOQUEADO" -Encoding UTF8 | Select-Object -Unique -ExpandProperty Line | Write-Host
 } else {
     Write-Host "FALHOU (codigo $($p.ExitCode)). Veja Logs\release.log" -ForegroundColor Red
 }

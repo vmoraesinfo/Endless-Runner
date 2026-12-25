@@ -10,7 +10,7 @@ using UnityEngine;
 /// </summary>
 public static class NativeShare
 {
-    public const string StoreUrl = "https://play.google.com/store/apps/details?id=com.fontanamoraesgames.trafficrush";
+    public const string StoreUrl = "https://play.google.com/store/apps/details?id=com.fontanamoraesgames.tiratinta";
 
     const string ReviewAskedKey = "review_asked";
     const string RunsKey = "runs_total";

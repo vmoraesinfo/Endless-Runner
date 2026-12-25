@@ -27,8 +27,10 @@ public static class SmokeTest
     static AutoPilot pilot;
     static bool earlyShot;
     static bool garageLockedShot;
+    static int lastNearMisses;
+    static float paintAt = -10f;
     static bool nitroShot;
-    static bool eventShot, eventChecked, nightShot;
+    static bool eventShot, eventChecked, nightShot, paintShot;
     static bool cityShot;
     static bool cinematicShot;
     static int crashFrames;
@@ -282,7 +284,11 @@ public static class SmokeTest
                     return;
                 }
                 if (!earlyShot && StepTime > 4f) { earlyShot = true; BeginCapture("05_run_early"); return; }
-                if (!nitroShot && gm.NitroActive) { nitroShot = true; BeginCapture("06_nitro"); return; }
+                // Tinta espirrando logo depois de um raspão.
+                if (gm.NearMisses != lastNearMisses) { lastNearMisses = gm.NearMisses; paintAt = Time.time; }
+                if (!paintShot && gm.paintEffect.particleCount > 0 && !gm.NitroActive && Time.time - paintAt > 0.12f && Time.time - paintAt < 0.4f)
+                { paintShot = true; BeginCapture("05b_paint"); return; }
+                if (!nitroShot && gm.NitroActive && StepTime > 6f) { nitroShot = true; BeginCapture("06_nitro"); return; }
                 if (!eventShot && gm.CurrentEvent != GameManager.RunEvent.None && StepTime > 2f) { eventShot = true; Log($"Evento: {gm.CurrentEvent} aos {gm.Distance:F0} m"); BeginCapture("06b_event_" + gm.CurrentEvent); return; }
                 if (!eventChecked && StepTime > 30f)
                 {
@@ -294,6 +300,7 @@ public static class SmokeTest
                 if (eventChecked && !nightShot && StepTime > 33f) { nightShot = true; BeginCapture("06c_night"); return; }
                 if (StepTime < 45f) return;
                 Log($"45s de corrida: {gm.Score} pts, {gm.Distance:F0} m, moedas {gm.RunCoins}, raspões {gm.NearMisses}, nitros {gm.NitrosUsed}, combo máx x{gm.BestMultiplier:0.#}, velocidade {gm.Speed:F1} m/s");
+                if (!paintShot) Fail("A tinta do raspão não apareceu");
                 if (gm.NearMisses == 0) Fail("Nenhum raspão em 45s desviando em cima da hora");
                 if (gm.NitrosUsed == 0) Fail("Nitro nunca foi usado em 45s");
                 if (gm.Score < 500) Fail("Score baixo demais depois de 45s");
@@ -310,7 +317,14 @@ public static class SmokeTest
             case 7:
                 if (gm.State != GameState.GameOver)
                 {
-                    if (StepTime > 30f) { Fail("Não bateu nem errando de propósito"); Finish(); }
+                    // O escudo aguenta até 3 batidas e recarrega na pista: depois de 15 s tira o escudo para forçar o fim.
+                    if (StepTime > 15f && gm.ShieldActive)
+                    {
+                        Log($"Ainda com escudo ({gm.ShieldCharges} cargas) aos {StepTime:F0}s errando de propósito; removendo");
+                        typeof(GameManager).GetProperty("ShieldCharges").SetValue(gm, 0);
+                        gm.player.SetShield(false);
+                    }
+                    if (StepTime > 30f) { Fail("Não bateu nem errando de propósito, mesmo sem escudo"); Finish(); }
                     return;
                 }
                 // Espera a batida cinematográfica (câmera lenta girando) e a tela de fim.
@@ -459,7 +473,7 @@ public static class SmokeTest
     static bool StoreMode => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-storeShots") >= 0;
 
     // Telas escolhidas para a página da loja, na ordem em que aparecem lá.
-    static readonly string[] StoreShots = { "06_nitro", "12_city_run", "03c_paint_blue", "03b_upgrades", "05_run_early", "08_gameover" };
+    static readonly string[] StoreShots = { "06_nitro", "12_city_run", "03c_paint_blue", "03b_upgrades", "05b_paint", "08_gameover" };
 
     static void CopyStoreShots()
     {

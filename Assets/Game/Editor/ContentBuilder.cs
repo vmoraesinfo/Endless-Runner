@@ -121,7 +121,7 @@ public static partial class GameBuilder
     /// <summary>Botão que alterna a pista, logo acima do botão principal.</summary>
     static void AddMapButton(RectTransform ui, SelectCars select)
     {
-        var button = Button(ui, "MapButton", "PISTA: RODOVIA", new Color(0.18f, 0.24f, 0.36f, 0.95f),
+        var button = Button(ui, "MapButton", "PISTA: RODOVIA", Ink,
             new Vector2(0.5f, 0), new Vector2(0, 500), new Vector2(860, 110), 40, select.NextMap);
         select.mapText = button.GetComponentInChildren<TMP_Text>();
     }
@@ -162,7 +162,7 @@ public static partial class GameBuilder
         root.position = basePos;
 
         var disc = Mat("ShowroomDisc", new Color(0.1f, 0.11f, 0.14f), null, null, null, 0.75f, 0.6f);
-        var ring = Mat("ShowroomRing", new Color(0.2f, 0.8f, 1f), null, null, null, 0.5f, 0f, new Color(0.5f, 2f, 3f));
+        var ring = Mat("ShowroomRing", Primary, null, null, null, 0.5f, 0f, new Color(2.2f, 1.7f, 0.1f));
 
         var plate = Primitive(PrimitiveType.Cylinder, "Plate", root, disc, new Vector3(0, -0.04f * size, 0), new Vector3(size * 1.1f, 0.03f * size, size * 1.1f));
         plate.AddComponent<Rotator>();

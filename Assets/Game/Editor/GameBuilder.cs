@@ -28,15 +28,19 @@ public static partial class GameBuilder
     const string TwdDir = "Assets/TWD/FreeButtonSet";
 
     static readonly Color Sky = new Color(0.62f, 0.80f, 0.95f);
-    static readonly Color Green = new Color(0.22f, 0.72f, 0.35f);
-    static readonly Color Blue = new Color(0.20f, 0.50f, 0.90f);
-    static readonly Color Orange = new Color(0.98f, 0.58f, 0.15f);
-    static readonly Color Purple = new Color(0.55f, 0.32f, 0.85f);
-    static readonly Color Gray = new Color(0.35f, 0.38f, 0.45f);
-    static readonly Color Gold = new Color(1f, 0.80f, 0.15f);
+    // Identidade "pop": amarelo, preto e branco, com vermelho e ciano de apoio.
+    static readonly Color Primary = new Color(1f, 0.84f, 0.04f);    // ação principal
+    static readonly Color Secondary = new Color(0.97f, 0.97f, 0.95f); // voltar, fechar
+    static readonly Color Accent = new Color(0.95f, 0.18f, 0.27f);   // destaque
+    static readonly Color Video = new Color(0.10f, 0.78f, 0.92f);    // vídeo com prêmio
+    static readonly Color Neutral = new Color(0.27f, 0.27f, 0.29f);
+    static readonly Color Gold = new Color(1f, 0.84f, 0.04f);
+    static readonly Color Ink = new Color(0.07f, 0.07f, 0.08f);
+    /// <summary>Texto preto em botão claro, branco em botão escuro.</summary>
+    static Color LabelOn(Color c) => 0.299f * c.r + 0.587f * c.g + 0.114f * c.b > 0.5f ? Ink : Color.white;
     static readonly Color Dim = new Color(0f, 0f, 0f, 0.65f);
-    static readonly Color Card = new Color(0.10f, 0.13f, 0.20f, 0.95f);
-    static readonly Color Pill = new Color(0f, 0f, 0f, 0.40f);
+    static readonly Color Card = new Color(0.08f, 0.08f, 0.09f, 1f);
+    static readonly Color Pill = new Color(0.04f, 0.04f, 0.05f, 0.62f);
 
     static TMP_FontAsset font;
     static Sprite roundSprite;
@@ -209,7 +213,9 @@ public static partial class GameBuilder
         EditorUtility.SetDirty(mat);
     }
 
-    // IDs do AdMob (admob.google.com → Apps → Endless Runner).
+    // IDs do AdMob. ATENÇÃO: ainda são os do app antigo; o Tira Tinta precisa de um app novo em admob.google.com.
+    // AndroidBuild.BuildRelease bloqueia o .aab enquanto forem iguais a LegacyAdMobAppId.
+    public const string LegacyAdMobAppId = "ca-app-pub-2144609610465059~5642913108";
     const string AdMobAppId = "ca-app-pub-2144609610465059~5642913108";
 
     static void BuildAdsSettings()
@@ -466,6 +472,9 @@ public static partial class GameBuilder
                 GameObjectUtility.RemoveMonoBehavioursWithMissingScript(t.gameObject);
 
         var select = Object.FindFirstObjectByType<SelectCars>(FindObjectsInactive.Include);
+        // As luzes vermelhas do cenário original viram amarelas (cor do jogo).
+        foreach (var l in Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (l.color.r > l.color.g * 1.5f && l.color.r > l.color.b * 1.3f) l.color = new Color(1f, 0.82f, 0.25f);
         AddGarageCars(select.carHolder.transform);
         BuildShowroom(select.carHolder.transform);
         BuildCatalog(select.carHolder.transform);
@@ -502,7 +511,7 @@ public static partial class GameBuilder
         select.lockedBadge = badge.gameObject;
 
         // Botão principal acima do espaço reservado para o banner.
-        var action = Button(ui, "ActionButton", "JOGAR", Green, new Vector2(0.5f, 0), new Vector2(0, 330), new Vector2(640, 180), 72, select.OnActionButton);
+        var action = Button(ui, "ActionButton", "JOGAR", Primary, new Vector2(0.5f, 0), new Vector2(0, 330), new Vector2(640, 180), 72, select.OnActionButton);
         select.actionButton = action;
         select.actionButtonText = action.GetComponentInChildren<TMP_Text>();
         action.gameObject.AddComponent<Pulse>().amount = 0.035f;
@@ -534,7 +543,7 @@ public static partial class GameBuilder
         var top = new Vector2(0.5f, 1);
         var center = new Vector2(0.5f, 0.5f);
 
-        var missionsButton = Button(ui, "MissionsButton", "MISSÕES", Orange, new Vector2(0, 1), new Vector2(170, -75), new Vector2(260, 100), 38, menus.OpenMissions);
+        var missionsButton = Button(ui, "MissionsButton", "MISSÕES", Accent, new Vector2(0, 1), new Vector2(170, -75), new Vector2(260, 100), 38, menus.OpenMissions);
         var badge = Place(NewRect("Badge"), missionsButton.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-6, -6), new Vector2(44, 44));
         var badgeImg = badge.gameObject.AddComponent<Image>();
         badgeImg.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
@@ -558,10 +567,10 @@ public static partial class GameBuilder
             var r = new GarageMenus.MissionRow();
             r.description = Text(row, "Description", "Missão", 36, TextAlignmentOptions.Left, Color.white,
                 new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -25), new Vector2(560, 100), new Vector2(0, 1));
-            r.bar = Bar(row, "Progress", new Vector2(0, 0), new Vector2(330, 45), new Vector2(580, 34), Pill, Green);
+            r.bar = Bar(row, "Progress", new Vector2(0, 0), new Vector2(330, 45), new Vector2(580, 34), Pill, Primary);
             r.progress = Text(row, "ProgressText", "0/0", 34, TextAlignmentOptions.Left, new Color(0.8f, 0.85f, 0.95f),
                 new Vector2(0, 0), new Vector2(0, 0), new Vector2(40, 95), new Vector2(400, 46), new Vector2(0, 0.5f));
-            r.claimButton = Button(row, "Claim", "PEGAR", Green, new Vector2(1, 0.5f), new Vector2(-150, 0), new Vector2(240, 120), 38, claims[i]);
+            r.claimButton = Button(row, "Claim", "PEGAR", Primary, new Vector2(1, 0.5f), new Vector2(-150, 0), new Vector2(240, 120), 38, claims[i]);
             r.claimLabel = r.claimButton.GetComponentInChildren<TMP_Text>();
             menus.rows[i] = r;
         }
@@ -569,8 +578,8 @@ public static partial class GameBuilder
         menus.weeklyText = Text(weekly, "Label", "BAÚ SEMANAL: 0/12 MISSÕES", 34, TextAlignmentOptions.Left, Gold,
             new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -25), new Vector2(560, 60), new Vector2(0, 1));
         menus.weeklyFill = Bar(weekly, "Progress", new Vector2(0, 0), new Vector2(330, 50), new Vector2(580, 34), Pill, Gold);
-        menus.weeklyButton = Button(weekly, "Claim", "+1500", Orange, new Vector2(1, 0.5f), new Vector2(-150, 0), new Vector2(240, 120), 38, menus.ClaimWeekly);
-        Button(card, "Close", "FECHAR", Blue, new Vector2(0.5f, 0), new Vector2(0, 100), new Vector2(500, 130), 52, menus.CloseMissions);
+        menus.weeklyButton = Button(weekly, "Claim", "+1500", Accent, new Vector2(1, 0.5f), new Vector2(-150, 0), new Vector2(240, 120), 38, menus.ClaimWeekly);
+        Button(card, "Close", "FECHAR", Secondary, new Vector2(0.5f, 0), new Vector2(0, 100), new Vector2(500, 130), 52, menus.CloseMissions);
         menus.missionsPanel = panel.gameObject;
 
         // Calendário de 7 dias
@@ -592,7 +601,7 @@ public static partial class GameBuilder
             var check = Place(NewRect("Check"), box, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-14, -14), new Vector2(44, 44));
             var checkImg = check.gameObject.AddComponent<Image>();
             checkImg.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
-            checkImg.color = Green;
+            checkImg.color = Primary;
             checkImg.raycastTarget = false;
             Text(check, "Ok", "OK", 18, TextAlignmentOptions.Center, Color.white, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             menus.calendarChecks[i] = check.gameObject;
@@ -606,18 +615,18 @@ public static partial class GameBuilder
         menus.dailyRewardText = Text(dCard, "Reward", "+50", 110, TextAlignmentOptions.Left, Gold, top, top, new Vector2(110, -560), new Vector2(400, 140));
         Text(dCard, "Hint", "Volte todo dia! O dia 7 dá um carro exclusivo.", 32, TextAlignmentOptions.Center, new Color(0.75f, 0.8f, 0.9f),
             top, top, new Vector2(0, -690), new Vector2(900, 56));
-        Button(dCard, "Claim", "PEGAR", Green, new Vector2(0.5f, 0), new Vector2(0, 250), new Vector2(560, 140), 60, menus.ClaimDaily);
-        var dbl = Button(dCard, "ClaimDouble", "PEGAR 2X (VÍDEO)", Purple, new Vector2(0.5f, 0), new Vector2(0, 95), new Vector2(560, 120), 44, menus.ClaimDailyDouble);
+        Button(dCard, "Claim", "PEGAR", Primary, new Vector2(0.5f, 0), new Vector2(0, 250), new Vector2(560, 140), 60, menus.ClaimDaily);
+        var dbl = Button(dCard, "ClaimDouble", "PEGAR 2X (VÍDEO)", Video, new Vector2(0.5f, 0), new Vector2(0, 95), new Vector2(560, 120), 44, menus.ClaimDailyDouble);
         dbl.gameObject.AddComponent<Pulse>().amount = 0.03f;
         menus.dailyDoubleButton = dbl.gameObject;
         menus.dailyPanel = daily.gameObject;
 
         // Baú grátis e 2x moedas (vídeo): botões nas laterais, acima das setas.
-        var chest = Button(ui, "ChestButton", "BAÚ\nGRÁTIS", new Color(0.85f, 0.45f, 0.1f), new Vector2(0, 0.5f), new Vector2(100, 60), new Vector2(170, 160), 36, menus.OpenChest);
+        var chest = Button(ui, "ChestButton", "BAÚ\nGRÁTIS", Accent, new Vector2(0, 0.5f), new Vector2(100, 60), new Vector2(170, 160), 36, menus.OpenChest);
         chest.gameObject.AddComponent<Pulse>().amount = 0.05f;
         menus.chestButton = chest;
         menus.chestLabel = chest.GetComponentInChildren<TMP_Text>();
-        var dc = Button(ui, "DoubleCoinsButton", "2X\nMOEDAS", new Color(0.15f, 0.65f, 0.55f), new Vector2(1, 0.5f), new Vector2(-100, 60), new Vector2(170, 160), 36, menus.StartDoubleCoins);
+        var dc = Button(ui, "DoubleCoinsButton", "2X\nMOEDAS", Video, new Vector2(1, 0.5f), new Vector2(-100, 60), new Vector2(170, 160), 36, menus.StartDoubleCoins);
         menus.doubleCoinsButton = dc;
         menus.doubleCoinsLabel = dc.GetComponentInChildren<TMP_Text>();
 
@@ -802,12 +811,20 @@ public static partial class GameBuilder
         var coinEmission = coinFx.emission;
         coinEmission.SetBursts(new ParticleSystem.Burst[0]);
 
+        // Tinta espirrando no raspão (o nome do jogo).
+        var paintMat = Mat("PaintSplash", new Color(0.92f, 0.05f, 0.12f), null, null, null, 0.15f, 0f, new Color(0.25f, 0f, 0.02f));
+        var paintFx = BuildBurst("PaintFX", fx, paintMat, Color.white, 0.3f, 8f, 1.4f);
+        paintFx.GetComponent<ParticleSystemRenderer>().mesh = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
+        var paintEmission = paintFx.emission;
+        paintEmission.SetBursts(new ParticleSystem.Burst[0]);
+
         var gm = new GameObject("GameManager").AddComponent<GameManager>();
         gm.player = player;
         gm.traffic = traffic;
         gm.cameraFollow = follow;
         gm.crashEffect = crash;
         gm.coinEffect = coinFx;
+        gm.paintEffect = paintFx;
         gm.biomes = biomes;
         gm.track = track;
 
@@ -844,7 +861,7 @@ public static partial class GameBuilder
         var glow = Panel(hud, "NitroGlow", new Color(0.35f, 0.85f, 1f, 0.45f), bottom, bottom, new Vector2(0, 140), new Vector2(740, 120));
         glow.gameObject.AddComponent<Pulse>().amount = 0.04f;
         ui.nitroReadyGlow = glow.gameObject;
-        ui.nitroFill = Bar(hud, "NitroBar", bottom, new Vector2(0, 140), new Vector2(700, 90), Pill, Blue);
+        ui.nitroFill = Bar(hud, "NitroBar", bottom, new Vector2(0, 140), new Vector2(700, 90), Pill, new Color(0.25f, 0.55f, 0.9f));
         var nitroBack = ui.nitroFill.transform.parent;
         nitroBack.GetComponent<Image>().raycastTarget = true;
         var nitroButton = nitroBack.gameObject.AddComponent<Button>();
@@ -903,13 +920,13 @@ public static partial class GameBuilder
         Text(hint, "Label", "DESLIZE PARA TROCAR DE FAIXA\n<color=#FFD633>DESVIE EM CIMA DA HORA = RASPÃO</color>\n<color=#5AD8FF>DESLIZE PARA CIMA = NITRO</color>", 38,
             TextAlignmentOptions.Center, Color.white, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-180, -30));
         ui.tutorialHint = hint.gameObject;
-        Button(start, "GarageButton", "GARAGEM", Blue, bottom, new Vector2(0, 170), new Vector2(420, 120), 46, gm.GoToGarage);
+        Button(start, "GarageButton", "GARAGEM", Secondary, bottom, new Vector2(0, 170), new Vector2(420, 120), 46, gm.GoToGarage);
 
         // Turbinar a largada: gasta moedas antes de começar (escudo, ímã, nitro na largada).
         ui.startBoostTitle = Text(start, "BoostTitle", "TURBINE A LARGADA", 34, TextAlignmentOptions.Center, Color.white,
             bottom, bottom, new Vector2(0, 560), new Vector2(1000, 60));
         UnityAction[] boostActions = { gm.BuyStartShield, gm.BuyStartMagnet, gm.BuyStartTurbo };
-        Color[] boostColors = { new Color(0.25f, 0.5f, 0.85f), new Color(0.8f, 0.3f, 0.3f), new Color(0.95f, 0.5f, 0.12f) };
+        Color[] boostColors = { Ink, Ink, Ink };
         string[] boostNames = { "StartShield", "StartMagnet", "StartTurbo" };
         ui.startBoostButtons = new Button[3];
         ui.startBoostLabels = new TMP_Text[3];
@@ -926,14 +943,14 @@ public static partial class GameBuilder
         pause.gameObject.AddComponent<Image>().color = Dim;
         var pCard = Panel(pause, "Card", Card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820, 1330));
         Text(pCard, "Title", "PAUSADO", 90, TextAlignmentOptions.Center, Color.white, top, top, new Vector2(0, -110), new Vector2(760, 130));
-        Button(pCard, "Resume", "CONTINUAR", Green, top, new Vector2(0, -300), new Vector2(620, 140), 56, gm.Resume);
-        Button(pCard, "Restart", "REINICIAR", Blue, top, new Vector2(0, -470), new Vector2(620, 140), 56, gm.Restart);
-        var sound = Button(pCard, "Sound", "SOM: LIGADO", Gray, top, new Vector2(0, -640), new Vector2(620, 140), 44, gm.ToggleSound);
+        Button(pCard, "Resume", "CONTINUAR", Primary, top, new Vector2(0, -300), new Vector2(620, 140), 56, gm.Resume);
+        Button(pCard, "Restart", "REINICIAR", Secondary, top, new Vector2(0, -470), new Vector2(620, 140), 56, gm.Restart);
+        var sound = Button(pCard, "Sound", "SOM: LIGADO", Neutral, top, new Vector2(0, -640), new Vector2(620, 140), 44, gm.ToggleSound);
         ui.soundText = sound.GetComponentInChildren<TMP_Text>();
-        var vib = Button(pCard, "Vibration", "VIBRAÇÃO: LIGADA", Gray, top, new Vector2(0, -810), new Vector2(620, 140), 44, gm.ToggleVibration);
+        var vib = Button(pCard, "Vibration", "VIBRAÇÃO: LIGADA", Neutral, top, new Vector2(0, -810), new Vector2(620, 140), 44, gm.ToggleVibration);
         ui.vibrationText = vib.GetComponentInChildren<TMP_Text>();
-        Button(pCard, "Garage", "GARAGEM", Orange, top, new Vector2(0, -980), new Vector2(620, 140), 56, gm.GoToGarage);
-        ui.privacyButton = Button(pCard, "Privacy", "PRIVACIDADE", Gray, top, new Vector2(0, -1150), new Vector2(620, 120), 40, gm.ShowPrivacyOptions).gameObject;
+        Button(pCard, "Garage", "GARAGEM", Accent, top, new Vector2(0, -980), new Vector2(620, 140), 56, gm.GoToGarage);
+        ui.privacyButton = Button(pCard, "Privacy", "PRIVACIDADE", Neutral, top, new Vector2(0, -1150), new Vector2(620, 120), 40, gm.ShowPrivacyOptions).gameObject;
 
         // Fim de jogo
         var over = Stretch(NewRect("GameOverPanel"), safe.parent);
@@ -950,13 +967,13 @@ public static partial class GameBuilder
         ui.goStatsText = Text(oCard, "Stats", "", 34, TextAlignmentOptions.Center, new Color(0.75f, 0.8f, 0.9f), top, top, new Vector2(0, -490), new Vector2(820, 60));
         ui.goCoinsText = Text(oCard, "Coins", "+0 moedas", 50, TextAlignmentOptions.Center, Gold, top, top, new Vector2(0, -565), new Vector2(800, 76));
         ui.goGiftsText = Text(oCard, "Gifts", "", 32, TextAlignmentOptions.Center, new Color(1f, 0.5f, 0.5f), top, top, new Vector2(0, -630), new Vector2(820, 56));
-        var revive = Button(oCard, "Revive", "CONTINUAR (VÍDEO)", Purple, top, new Vector2(0, -770), new Vector2(700, 140), 48, gm.Revive);
+        var revive = Button(oCard, "Revive", "CONTINUAR (VÍDEO)", Video, top, new Vector2(0, -770), new Vector2(700, 140), 48, gm.Revive);
         revive.gameObject.AddComponent<Pulse>().amount = 0.03f;
         ui.reviveButton = revive.gameObject;
-        ui.doubleButton = Button(oCard, "DoubleCoins", "DOBRAR MOEDAS (VÍDEO)", Orange, top, new Vector2(0, -930), new Vector2(700, 140), 44, gm.DoubleCoins).gameObject;
-        Button(oCard, "Restart", "JOGAR DE NOVO", Green, top, new Vector2(0, -1090), new Vector2(700, 140), 56, gm.Restart);
-        Button(oCard, "Garage", "GARAGEM", Blue, top, new Vector2(-180, -1250), new Vector2(340, 140), 50, gm.GoToGarage);
-        Button(oCard, "Share", "DESAFIAR", new Color(0.15f, 0.65f, 0.55f), top, new Vector2(180, -1250), new Vector2(340, 140), 50, gm.ShareScore);
+        ui.doubleButton = Button(oCard, "DoubleCoins", "DOBRAR MOEDAS (VÍDEO)", Video, top, new Vector2(0, -930), new Vector2(700, 140), 44, gm.DoubleCoins).gameObject;
+        Button(oCard, "Restart", "JOGAR DE NOVO", Primary, top, new Vector2(0, -1090), new Vector2(700, 140), 56, gm.Restart);
+        Button(oCard, "Garage", "GARAGEM", Secondary, top, new Vector2(-180, -1250), new Vector2(340, 140), 50, gm.GoToGarage);
+        Button(oCard, "Share", "DESAFIAR", Accent, top, new Vector2(180, -1250), new Vector2(340, 140), 50, gm.ShareScore);
         ui.missionsHint = Text(oCard, "MissionsHint", "MISSÃO CONCLUÍDA! RESGATE NA GARAGEM", 34, TextAlignmentOptions.Center, Gold,
             top, top, new Vector2(0, -1385), new Vector2(820, 60)).gameObject;
 
@@ -1016,6 +1033,12 @@ public static partial class GameBuilder
         img.type = Image.Type.Sliced;
         img.color = color;
         img.raycastTarget = false;
+        if (color == Card)
+        {
+            var border = rt.gameObject.AddComponent<Outline>();
+            border.effectColor = Primary;
+            border.effectDistance = new Vector2(7f, 7f);
+        }
         return rt;
     }
 
@@ -1052,7 +1075,11 @@ public static partial class GameBuilder
         colors.disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.7f);
         b.colors = colors;
         UnityEventTools.AddPersistentListener(b.onClick, onClick);
-        Text(rt, "Label", label, fontSize, TextAlignmentOptions.Center, Color.white, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-40, -20));
+        // Sombra dura embaixo: cara de adesivo.
+        var shadow = rt.gameObject.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.9f);
+        shadow.effectDistance = new Vector2(0f, -9f);
+        Text(rt, "Label", label, fontSize, TextAlignmentOptions.Center, LabelOn(color), Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-40, -20));
         return b;
     }
 
@@ -1103,8 +1130,8 @@ public static partial class GameBuilder
     // ---------------------------------------------------------------- projeto
 
     // Identidade do app. O ID do pacote não pode mudar depois da primeira publicação na Play Store.
-    public const string ProductName = "Traffic Rush: Raspão";
-    public const string PackageId = "com.fontanamoraesgames.trafficrush";
+    public const string ProductName = "Tira Tinta";
+    public const string PackageId = "com.fontanamoraesgames.tiratinta";
 
     static void ConfigureProject()
     {
