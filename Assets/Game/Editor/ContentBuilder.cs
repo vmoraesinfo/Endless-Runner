@@ -59,6 +59,25 @@ public static partial class GameBuilder
 
     // ---------------------------------------------------------------- garagem
 
+    /// <summary>
+    /// Tira os colisores dos prefabs dos carros: o jogo usa só uma caixa simples (PlayerController/TrafficSpawner).
+    /// As malhas convexas do CarsAssetPack eram calculadas no celular ao abrir a garagem e
+    /// respondiam por quase todo o tempo de carregamento.
+    /// </summary>
+    static void StripCarColliders()
+    {
+        foreach (var car in GarageCars)
+        {
+            if (!car.path.EndsWith(".prefab")) continue; // .fbx não traz colisor
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(car.path);
+            if (asset == null || asset.GetComponentsInChildren<Collider>(true).Length == 0) continue;
+            var root = PrefabUtility.LoadPrefabContents(car.path);
+            foreach (var c in root.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+            PrefabUtility.SaveAsPrefabAsset(root, car.path);
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+    }
+
     /// <summary>Coloca na garagem os carros que ainda não estão lá, no mesmo ponto e tamanho do primeiro.</summary>
     static void AddGarageCars(Transform holder)
     {

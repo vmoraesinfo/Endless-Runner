@@ -64,6 +64,7 @@ public static partial class GameBuilder
         var segment = BuildRoadSegmentPrefab(mats);
         var citySegment = BuildCitySegment(mats);
         BuildMapCatalog(segment, citySegment, BuildRoadworks());
+        StripCarColliders();
         BuildExclusiveCars();
         BuildGarage();
         BuildGameScene(mats, coin, segment, pickups);

@@ -115,6 +115,8 @@ public static class SmokeTest
                 var catalog = CarCatalog.Load();
                 Log($"Catálogo: {catalog.Count} carros");
                 if (catalog.Count == 0) Fail("Catálogo vazio");
+                // Colisor nos carros da garagem faz a Unity calcular malhas ao abrir o jogo (segundos de espera no celular).
+                if (select.carHolder.GetComponentsInChildren<MeshCollider>(true).Length > 0) Fail("Carros da garagem têm MeshCollider: a abertura fica lenta");
                 var menus = Object.FindFirstObjectByType<GarageMenus>();
                 if (menus == null) { Fail("GarageMenus não encontrado"); Finish(); return; }
                 if (!menus.dailyPanel.activeSelf) Fail("Recompensa diária não apareceu na primeira visita");
