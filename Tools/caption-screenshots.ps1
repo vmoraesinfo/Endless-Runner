@@ -1,5 +1,5 @@
 ﻿# Gera os screenshots da Play Store com frase em cima (1080x1920).
-# Entrada: Store/screenshots/raw-<idioma>/  (gerados pelo SmokeTest com -storeShots -noxmas -lang <idioma>)
+# Entrada: Store/screenshots/raw-<idioma>/  (gerados pelo SmokeTest com -storeShots -noevent -lang <idioma>)
 # Saída:   Store/screenshots/<idioma>/
 # Uso: & .\Tools\caption-screenshots.ps1            (faz pt e en)
 param([string[]]$Langs = @('pt', 'en'))

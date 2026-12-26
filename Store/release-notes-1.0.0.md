@@ -7,7 +7,7 @@ Cole no campo "Notas da versão" da Play Console (limite: 500 caracteres por idi
 🚗 Passe raspando nos carros para multiplicar seus pontos.
 🔥 Encha o nitro e arremesse o trânsito pelos ares.
 🏎️ 25 carros, pinturas e melhorias.
-🎄 Evento de Natal: ganhe a Picape do Noel (até 6/jan).
+🥥 Evento de Verão: junte cocos e ganhe o Jipe da Praia (até 20/mar).
 🎁 Baú grátis, missões diárias e calendário de 7 dias.
 </pt-BR>
 
@@ -16,7 +16,7 @@ Cole no campo "Notas da versão" da Play Console (limite: 500 caracteres por idi
 🚗 Scrape past cars to multiply your score.
 🔥 Fill the nitro and send traffic flying.
 🏎️ 25 cars, paint jobs and upgrades.
-🎄 Christmas event: win Santa's Pickup (until Jan 6).
+🥥 Summer event: collect coconuts and win the Beach Jeep (until Mar 20).
 🎁 Free chest, daily missions and a 7-day calendar.
 </en-US>
 
@@ -25,6 +25,6 @@ Cole no campo "Notas da versão" da Play Console (limite: 500 caracteres por idi
 🚗 Pasa rozando los autos para multiplicar tus puntos.
 🔥 Llena el nitro y manda el tráfico a volar.
 🏎️ 25 autos, pinturas y mejoras.
-🎄 Evento de Navidad: gana la Camioneta de Papá Noel (hasta el 6/ene).
+🥥 Evento de Verano: junta cocos y gana el Jeep Playero (hasta el 20/mar).
 🎁 Cofre gratis, misiones diarias y calendario de 7 días.
 </es-419>

@@ -12,7 +12,7 @@ public class GameUI : MonoBehaviour
         public int score, best, distance, coins, nearMisses;
         public float bestMultiplier;
         public bool newBest, canRevive, canDouble, missionsReady;
-        /// <summary>Evento de Natal: presentes da corrida, total do evento (-1 = fora do evento) e se liberou o carro.</summary>
+        /// <summary>Evento de época: itens da corrida, total do evento (-1 = fora do evento) e se liberou o carro.</summary>
         public int gifts, giftTotal;
         public bool giftCarUnlocked;
         /// <summary>Moedas do presente de boas-vindas (0 = nenhum).</summary>
@@ -149,12 +149,15 @@ public class GameUI : MonoBehaviour
         missionsHint.SetActive(info.missionsReady);
         if (goGiftsText != null)
         {
-            goGiftsText.gameObject.SetActive(info.giftTotal >= 0);
+            var ev = Season.Current;
+            goGiftsText.gameObject.SetActive(ev != null && info.giftTotal >= 0);
+            if (ev == null) return;
+            goGiftsText.color = ev.color;
             goGiftsText.text = info.giftCarUnlocked
-                ? Loc.T("PICAPE DO NOEL LIBERADA NA GARAGEM!")
+                ? Loc.T(ev.carUnlocked)
                 : info.giftTotal >= Season.GiftGoal
-                    ? Loc.F("+{0} presentes", info.gifts)
-                    : Loc.F("+{0} presentes   ({1}/{2} para a Picape do Noel)", info.gifts, Mathf.Min(info.giftTotal, Season.GiftGoal), Season.GiftGoal);
+                    ? Loc.F(ev.gained, info.gifts)
+                    : Loc.F(ev.gainedGoal, info.gifts, Mathf.Min(info.giftTotal, Season.GiftGoal), Season.GiftGoal);
         }
     }
 

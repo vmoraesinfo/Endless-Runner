@@ -221,6 +221,9 @@ public static partial class GameBuilder
         snowMain.startLifetime = 5f;
         var snowEm = snow.emission;
         snowEm.rateOverTime = 60f;
+
+        // Verão: coqueiros e pranchas em volta da vitrine.
+        BuildSummerShowroom(root, size);
     }
 
     // ---------------------------------------------------------------- obras

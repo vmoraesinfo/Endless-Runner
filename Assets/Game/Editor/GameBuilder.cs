@@ -277,6 +277,7 @@ public static partial class GameBuilder
         col.radius = 0.9f;
         var visual = Primitive(PrimitiveType.Cylinder, "Visual", root.transform, m.coin, Vector3.zero, new Vector3(0.9f, 0.08f, 0.9f), new Vector3(90f, 0f, 0f));
         AddGiftToCoin(root, visual);
+        AddCoconutToCoin(root);
         var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabDir + "/Coin.prefab");
         Object.DestroyImmediate(root);
         return prefab;
@@ -374,6 +375,7 @@ public static partial class GameBuilder
         }
         seg.decorations = decor.ToArray();
         AddXmasDecor(t, seg, len);
+        AddSummerDecor(t, seg, m, len);
 
         // Nada do cenário precisa projetar sombra além das árvores; economiza no celular.
         foreach (var r in root.GetComponentsInChildren<MeshRenderer>())
@@ -631,8 +633,8 @@ public static partial class GameBuilder
         menus.doubleCoinsButton = dc;
         menus.doubleCoinsLabel = dc.GetComponentInChildren<TMP_Text>();
 
-        // Faixa do evento de Natal: no mesmo lugar da barra "Próximo carro", revezando com ela (GarageMenus).
-        // Fica no alto para não cobrir o carro nem as setas. Toque mostra a Picape do Noel.
+        // Faixa do evento de época: no mesmo lugar da barra "Próximo carro", revezando com ela (GarageMenus).
+        // Fica no alto para não cobrir o carro nem as setas. Toque mostra o carro do evento.
         var ev = Place(NewRect("EventBar"), ui, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -640), new Vector2(880, 100));
         ev.gameObject.AddComponent<CanvasGroup>();
         var evImg = ev.gameObject.AddComponent<Image>();
@@ -641,7 +643,7 @@ public static partial class GameBuilder
         evImg.color = new Color(0.62f, 0.08f, 0.13f, 1f);
         var evButton = ev.gameObject.AddComponent<Button>();
         UnityEventTools.AddPersistentListener(evButton.onClick, menus.ShowEventCar);
-        menus.eventText = Text(ev, "Label", "NATAL", 30, TextAlignmentOptions.Center, Color.white,
+        menus.eventText = Text(ev, "Label", "EVENTO", 30, TextAlignmentOptions.Center, Color.white,
             new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(860, 50), new Vector2(0.5f, 1));
         menus.eventText.enableAutoSizing = true;
         menus.eventText.fontSizeMin = 18;

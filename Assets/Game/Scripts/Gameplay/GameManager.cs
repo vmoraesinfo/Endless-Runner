@@ -111,7 +111,7 @@ public class GameManager : MonoBehaviour
     bool lastNewBest;
     int bankedCoins;
     int coinStreak;
-    /// <summary>Presentes coletados nesta corrida (evento de Natal).</summary>
+    /// <summary>Itens do evento de época coletados nesta corrida (presentes ou cocos).</summary>
     public int RunGifts { get; private set; }
     int bankedGifts;
     bool giftCarUnlocked;
@@ -166,8 +166,8 @@ public class GameManager : MonoBehaviour
         if (track != null && Map.segmentPrefab != null) track.segmentPrefab = Map.segmentPrefab;
         if (traffic != null) traffic.Configure(Map);
         if (biomes != null && Map.biomes != null && Map.biomes.Length > 0) biomes.biomes = Map.biomes;
-        // Natal: a Rodovia vira estrada de neve (a Cidade mantém os biomas e ganha só neve e presentes).
-        if (biomes != null && Season.ChristmasActive && (Map.biomes == null || Map.biomes.Length == 0)) biomes.biomes = Season.ChristmasBiomes;
+        // Evento de época: a Rodovia troca de paisagem (a Cidade mantém os biomas e ganha só os itens).
+        if (biomes != null && Season.Active && (Map.biomes == null || Map.biomes.Length == 0)) biomes.biomes = Season.Current.biomes;
     }
 
     void OnDestroy()
@@ -252,7 +252,7 @@ public class GameManager : MonoBehaviour
         nextEventAt = Random.Range(450f, 650f);
         ApplyStartBoosts();
         if (Boosts.DoubleActive) ui.Popup("2X MOEDAS ATIVO!", Boosts.Clock(Boosts.DoubleLeft), new Color(1f, 0.85f, 0.2f), 0.9f);
-        else if (Season.ChristmasActive) ui.Popup("FELIZ NATAL!", "pegue os presentes", new Color(1f, 0.4f, 0.4f), 0.9f);
+        else if (Season.Active) ui.Popup(Season.Current.popupTitle, Season.Current.popupText, Season.Current.color, 0.9f);
         Telemetry.Log("run_start", ("map", Map?.id ?? "rodovia"), ("car", SaveData.SelectedCar), ("run", RunNumber));
     }
 
@@ -475,7 +475,7 @@ public class GameManager : MonoBehaviour
         int value = Map != null ? Mathf.Max(1, Map.coinValue) : 1;
         if (Boosts.DoubleActive) value *= 2;
         RunCoins += value;
-        if (Season.ChristmasActive) RunGifts++;
+        if (Season.Active) RunGifts++;
         coinStreak++;
         if (!NitroActive) Nitro01 = Mathf.Min(1f, Nitro01 + nitroPerCoin);
         if (coinEffect != null)
@@ -636,7 +636,7 @@ public class GameManager : MonoBehaviour
             canDouble = !doubled && RunCoins >= 10 && AdsManager.Instance.IsRewardedReady,
             missionsReady = Missions.AnyClaimable,
             gifts = RunGifts,
-            giftTotal = Season.ChristmasActive ? Season.Gifts : -1,
+            giftTotal = Season.Active ? Season.Gifts : -1,
             giftCarUnlocked = giftCarUnlocked,
             welcomeBonus = welcomeBonus,
         });

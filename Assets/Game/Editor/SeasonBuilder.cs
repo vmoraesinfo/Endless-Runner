@@ -17,6 +17,7 @@ public static partial class GameBuilder
     {
         (ExclusiveDir + "/SantaPickup.prefab", "Picape do Noel", "natal", 1),
         (ExclusiveDir + "/GoldenLegend.prefab", "Lenda Dourada", "calendario", 5),
+        (ExclusiveDir + "/BeachJeep.prefab", "Jipe da Praia", "verao", 2),
     };
 
     class XmasMats { public Material red, green, gold, white, orange, black, bulbRed, bulbGreen, bulbGold, bulbBlue, snow; }
@@ -227,5 +228,7 @@ public static partial class GameBuilder
             Object.DestroyImmediate(root);
         }
         else Debug.LogWarning("[GameBuilder] Car3 não encontrado; Lenda Dourada não criada.");
+
+        BuildBeachJeep(ExclusiveCars[2].path);
     }
 }

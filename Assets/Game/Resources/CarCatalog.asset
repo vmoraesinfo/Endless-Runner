@@ -138,3 +138,8 @@ MonoBehaviour:
     price: -1
     exclusive: calendario
     factoryPaint: 5
+  - displayName: Jipe da Praia
+    prefab: {fileID: 7446557763579179465, guid: 3a1ad596f11c1be48afc5d28b1d5287e, type: 3}
+    price: -1
+    exclusive: verao
+    factoryPaint: 2

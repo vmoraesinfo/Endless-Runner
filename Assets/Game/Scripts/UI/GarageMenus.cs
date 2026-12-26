@@ -45,7 +45,7 @@ public class GarageMenus : MonoBehaviour
     public Button doubleCoinsButton;
     public TMP_Text doubleCoinsLabel;
 
-    [Header("Evento de Natal")]
+    [Header("Evento de época")]
     public GameObject eventRoot;
     public TMP_Text eventText;
     public Image eventFill;
@@ -72,7 +72,7 @@ public class GarageMenus : MonoBehaviour
     CanvasGroup eventGroup;
 
     /// <summary>
-    /// A faixa do Natal fica no mesmo lugar da barra "Próximo carro" e as duas se revezam a cada 4 s
+    /// A faixa do evento fica no mesmo lugar da barra "Próximo carro" e as duas se revezam a cada 4 s
     /// (antes a faixa ficava em cima do carro e das setas em telas 16:10).
     /// </summary>
     void AlternateEventBar()
@@ -197,29 +197,31 @@ public class GarageMenus : MonoBehaviour
         });
     }
 
-    // ---------- Evento de Natal ----------
+    // ---------- Evento de época ----------
 
     void RefreshEvent()
     {
         if (eventRoot == null) return;
         var catalog = CarCatalog.Load();
-        int car = catalog != null ? catalog.IndexOfExclusive(Season.ChristmasCarId) : -1;
-        eventRoot.SetActive(Season.ChristmasActive && car >= 0);
-        if (!eventRoot.activeSelf) return;
+        var ev = Season.Current;
+        int car = catalog != null && ev != null ? catalog.IndexOfExclusive(ev.carId) : -1;
+        eventRoot.SetActive(car >= 0);
+        if (car < 0) return;
+        eventRoot.GetComponent<Image>().color = ev.barColor;
         bool owned = SaveData.IsCarUnlocked(car, catalog.Get(car).price);
         int gifts = Mathf.Min(Season.Gifts, Season.GiftGoal);
         eventFill.fillAmount = gifts / (float)Season.GiftGoal;
         eventText.text = owned
-            ? Loc.F("NATAL: PICAPE DO NOEL CONQUISTADA!  <size=80%>{0}</size>", Season.TimeLeftText)
-            : Loc.F("NATAL: {0}/{1} PRESENTES = PICAPE DO NOEL  <size=80%>{2}</size>", gifts, Season.GiftGoal, Season.TimeLeftText);
+            ? Loc.F(ev.barWon, Season.TimeLeftText)
+            : Loc.F(ev.barGoal, gifts, Season.GiftGoal, Season.TimeLeftText);
     }
 
-    /// <summary>Toque na faixa do evento: mostra o carro do Natal na garagem.</summary>
+    /// <summary>Toque na faixa do evento: mostra o carro do evento na garagem.</summary>
     public void ShowEventCar()
     {
+        if (!Season.Active) return;
         Sfx.I.Click();
-        var catalog = CarCatalog.Load();
-        garage.ShowCar(catalog.IndexOfExclusive(Season.ChristmasCarId));
+        garage.ShowCar(CarCatalog.Load().IndexOfExclusive(Season.Current.carId));
     }
 
     // ---------- Aviso ----------

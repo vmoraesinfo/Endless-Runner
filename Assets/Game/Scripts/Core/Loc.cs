@@ -140,6 +140,22 @@ public static class Loc
         ["NATAL NA NEVE"] = ("SNOWY CHRISTMAS", "NAVIDAD NEVADA"),
         ["NOITE FELIZ"] = ("SILENT NIGHT", "NOCHE DE PAZ"),
 
+        // ---------- Verão ----------
+        ["É VERÃO!"] = ("IT'S SUMMER!", "¡ES VERANO!"),
+        ["pegue os cocos"] = ("grab the coconuts", "atrapa los cocos"),
+        ["VERÃO: {0}/{1} COCOS = JIPE DA PRAIA  <size=80%>{2}</size>"] = ("SUMMER: {0}/{1} COCONUTS = BEACH JEEP  <size=80%>{2}</size>", "VERANO: {0}/{1} COCOS = JEEP PLAYERO  <size=80%>{2}</size>"),
+        ["VERÃO: JIPE DA PRAIA CONQUISTADO!  <size=80%>{0}</size>"] = ("SUMMER: BEACH JEEP WON!  <size=80%>{0}</size>", "VERANO: ¡JEEP PLAYERO GANADO!  <size=80%>{0}</size>"),
+        ["<size=70%>EVENTO DE VERÃO\n{0}/{1} COCOS</size>"] = ("<size=70%>SUMMER EVENT\n{0}/{1} COCONUTS</size>", "<size=70%>EVENTO DE VERANO\n{0}/{1} COCOS</size>"),
+        ["<size=70%>EXCLUSIVO DO VERÃO</size>"] = ("<size=70%>SUMMER EXCLUSIVE</size>", "<size=70%>EXCLUSIVO DE VERANO</size>"),
+        ["JIPE DA PRAIA LIBERADO NA GARAGEM!"] = ("BEACH JEEP UNLOCKED IN THE GARAGE!", "¡JEEP PLAYERO DESBLOQUEADO!"),
+        ["+{0} cocos"] = ("+{0} coconuts", "+{0} cocos"),
+        ["+{0} cocos   ({1}/{2} para o Jipe da Praia)"] = ("+{0} coconuts   ({1}/{2} for the Beach Jeep)", "+{0} cocos   ({1}/{2} para el Jeep Playero)"),
+        ["Faltam {0} cocos para o Jipe da Praia!"] = ("{0} coconuts left for the Beach Jeep!", "¡Faltan {0} cocos para el Jeep Playero!"),
+        ["PRAIA"] = ("BEACH", "PLAYA"),
+        ["PÔR DO SOL"] = ("SUNSET", "ATARDECER"),
+        ["LUAU"] = ("BEACH NIGHT", "NOCHE DE PLAYA"),
+        ["Jipe da Praia"] = ("Beach Jeep", "Jeep Playero"),
+
         // ---------- Loja ----------
         ["SEM ANÚNCIOS"] = ("NO ADS", "SIN ANUNCIOS"),
         ["Tira o banner e os anúncios entre partidas.\nVídeos com prêmio continuam opcionais."] =

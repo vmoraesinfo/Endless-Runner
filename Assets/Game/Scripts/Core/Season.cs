@@ -1,47 +1,127 @@
 using System;
 using UnityEngine;
 
+public enum SeasonKind { None = 0, Christmas = 1, Summer = 2 }
+
 /// <summary>
-/// Evento de Natal: de 1º de dezembro a 6 de janeiro.
-/// Durante o evento a pista ganha neve e luzes, as moedas viram presentes e cada presente coletado
-/// conta para desbloquear o carro exclusivo do evento (Picape do Noel).
-/// O progresso é por edição (ano do dezembro), então o evento recomeça a cada Natal.
-/// Para testar fora da época: argumento de linha de comando -xmas, ou PlayerPrefs "force_xmas" = 1.
+/// Eventos de época. Cada um troca o visual da Rodovia, troca as moedas por um item próprio e
+/// dá um carro exclusivo a quem juntar <see cref="GiftGoal"/> itens:
+///  - Natal: 1 a 25 de dezembro (presentes → Picape do Noel).
+///  - Verão: 26 de dezembro a 20 de março (cocos → Jipe da Praia).
+/// O progresso é por edição (ano em que começou), então cada evento recomeça no ano seguinte.
+/// Para testar: argumentos -xmas ou -summer (forçam um evento) e -noevent (desliga todos).
 /// </summary>
 public static class Season
 {
-    public const string ChristmasCarId = "natal";
     public const int GiftGoal = 1000;
+
+    /// <summary>Tudo que muda de um evento para o outro. Os textos são chaves do Loc.</summary>
+    public class Info
+    {
+        public SeasonKind kind;
+        public string carId, saveKey, telemetry;
+        public string popupTitle, popupText;
+        public string barGoal, barWon;           // faixa da garagem
+        public string buttonGoal, buttonOff;     // botão principal com o carro do evento em exibição
+        public string carUnlocked, gained, gainedGoal; // tela de fim
+        public string reminder;                  // notificação
+        public Color color, barColor;
+        public BiomeManager.Biome[] biomes;      // paisagem da Rodovia
+    }
+
+    static readonly Info Christmas = new Info
+    {
+        kind = SeasonKind.Christmas, carId = "natal", saveKey = "xmas_gifts_", telemetry = "xmas_car_unlocked",
+        popupTitle = "FELIZ NATAL!", popupText = "pegue os presentes",
+        barGoal = "NATAL: {0}/{1} PRESENTES = PICAPE DO NOEL  <size=80%>{2}</size>",
+        barWon = "NATAL: PICAPE DO NOEL CONQUISTADA!  <size=80%>{0}</size>",
+        buttonGoal = "<size=70%>EVENTO DE NATAL\n{0}/{1} PRESENTES</size>", buttonOff = "<size=70%>EXCLUSIVO DO NATAL</size>",
+        carUnlocked = "PICAPE DO NOEL LIBERADA NA GARAGEM!",
+        gained = "+{0} presentes", gainedGoal = "+{0} presentes   ({1}/{2} para a Picape do Noel)",
+        reminder = "Faltam {0} presentes para a Picape do Noel!",
+        color = new Color(1f, 0.5f, 0.5f), barColor = new Color(0.62f, 0.08f, 0.13f),
+        biomes = new[]
+        {
+            new BiomeManager.Biome { name = "NATAL NA NEVE", sky = new Color(0.78f, 0.85f, 0.94f), ground = new Color(0.94f, 0.96f, 0.99f),
+                leaves = new Color(0.9f, 0.94f, 0.98f), leavesDark = new Color(0.12f, 0.36f, 0.24f),
+                light = new Color(0.92f, 0.95f, 1f), lightIntensity = 1.2f, ambient = new Color(0.78f, 0.82f, 0.92f) },
+            new BiomeManager.Biome { name = "NOITE FELIZ", sky = new Color(0.06f, 0.08f, 0.22f), ground = new Color(0.55f, 0.6f, 0.75f),
+                leaves = new Color(0.55f, 0.6f, 0.72f), leavesDark = new Color(0.06f, 0.2f, 0.16f),
+                light = new Color(0.6f, 0.68f, 1f), lightIntensity = 0.55f, ambient = new Color(0.32f, 0.36f, 0.55f) },
+        },
+    };
+
+    static readonly Info Summer = new Info
+    {
+        kind = SeasonKind.Summer, carId = "verao", saveKey = "summer_items_", telemetry = "summer_car_unlocked",
+        popupTitle = "É VERÃO!", popupText = "pegue os cocos",
+        barGoal = "VERÃO: {0}/{1} COCOS = JIPE DA PRAIA  <size=80%>{2}</size>",
+        barWon = "VERÃO: JIPE DA PRAIA CONQUISTADO!  <size=80%>{0}</size>",
+        buttonGoal = "<size=70%>EVENTO DE VERÃO\n{0}/{1} COCOS</size>", buttonOff = "<size=70%>EXCLUSIVO DO VERÃO</size>",
+        carUnlocked = "JIPE DA PRAIA LIBERADO NA GARAGEM!",
+        gained = "+{0} cocos", gainedGoal = "+{0} cocos   ({1}/{2} para o Jipe da Praia)",
+        reminder = "Faltam {0} cocos para o Jipe da Praia!",
+        color = new Color(0.45f, 0.95f, 0.6f), barColor = new Color(0f, 0.42f, 0.55f),
+        biomes = new[]
+        {
+            new BiomeManager.Biome { name = "PRAIA", sky = new Color(0.45f, 0.82f, 0.97f), ground = new Color(0.97f, 0.87f, 0.62f),
+                leaves = new Color(0.25f, 0.68f, 0.28f), leavesDark = new Color(0.14f, 0.5f, 0.28f),
+                light = new Color(1f, 0.97f, 0.88f), lightIntensity = 1.4f, ambient = new Color(0.78f, 0.82f, 0.85f) },
+            new BiomeManager.Biome { name = "PÔR DO SOL", sky = new Color(1f, 0.6f, 0.42f), ground = new Color(0.93f, 0.7f, 0.5f),
+                leaves = new Color(0.3f, 0.45f, 0.22f), leavesDark = new Color(0.2f, 0.34f, 0.24f),
+                light = new Color(1f, 0.76f, 0.55f), lightIntensity = 1.2f, ambient = new Color(0.8f, 0.6f, 0.6f) },
+            new BiomeManager.Biome { name = "LUAU", sky = new Color(0.08f, 0.1f, 0.28f), ground = new Color(0.42f, 0.4f, 0.44f),
+                leaves = new Color(0.1f, 0.3f, 0.2f), leavesDark = new Color(0.07f, 0.2f, 0.16f),
+                light = new Color(0.62f, 0.68f, 1f), lightIntensity = 0.6f, ambient = new Color(0.32f, 0.34f, 0.52f) },
+        },
+    };
 
     static DateTime Now => DateTime.Now;
 
-    public static bool ChristmasActive
+    /// <summary>Evento de hoje, ou null fora de época.</summary>
+    public static Info Current
     {
         get
         {
-            if (Forced) return true;
-            if (ForcedOff) return false;
+            switch (forced ??= ReadArgs())
+            {
+                case (int)SeasonKind.None: return null;
+                case (int)SeasonKind.Christmas: return Christmas;
+                case (int)SeasonKind.Summer: return Summer;
+            }
             var d = Now;
-            return d.Month == 12 || (d.Month == 1 && d.Day <= 6);
+            if (d.Month == 12) return d.Day <= 25 ? Christmas : Summer;
+            return d.Month < 3 || (d.Month == 3 && d.Day <= 20) ? Summer : null;
         }
     }
 
-    static bool? forced, forcedOff;
-    /// <summary>-noxmas: desliga o evento (screenshots da loja que valem o ano todo).</summary>
-    static bool ForcedOff => forcedOff ??= Array.IndexOf(Environment.GetCommandLineArgs(), "-noxmas") >= 0;
-    static bool Forced => forced ??= Array.IndexOf(Environment.GetCommandLineArgs(), "-xmas") >= 0 || PlayerPrefs.GetInt("force_xmas", 0) == 1;
+    public static bool Active => Current != null;
+    public static bool Is(SeasonKind kind) => Current != null && Current.kind == kind;
 
-    /// <summary>Liga/desliga o evento à força (testes).</summary>
-    public static void Force(bool on) => forced = on;
+    /// <summary>Evento que dá este carro (mesmo fora de época), ou null se o carro não é de evento.</summary>
+    public static Info ForCar(string exclusiveId) =>
+        exclusiveId == Christmas.carId ? Christmas : exclusiveId == Summer.carId ? Summer : null;
 
-    /// <summary>Ano da edição: dezembro de 2026 e janeiro de 2027 são a edição 2026.</summary>
-    static int Edition => Now.Month == 1 ? Now.Year - 1 : Now.Year;
-    static string GiftsKey => "xmas_gifts_" + Edition;
+    const int ByDate = -1;
+    static int? forced;
 
-    public static int Gifts => PlayerPrefs.GetInt(GiftsKey, 0);
+    static int ReadArgs()
+    {
+        var args = Environment.GetCommandLineArgs();
+        if (Array.IndexOf(args, "-noevent") >= 0) return (int)SeasonKind.None;
+        if (Array.IndexOf(args, "-xmas") >= 0) return (int)SeasonKind.Christmas;
+        if (Array.IndexOf(args, "-summer") >= 0) return (int)SeasonKind.Summer;
+        return ByDate;
+    }
 
-    /// <summary>Data/hora em que o evento acaba (fim de 6 de janeiro).</summary>
-    public static DateTime EndsAt => new DateTime(Edition + 1, 1, 7);
+    /// <summary>Ano da edição: o verão que começa em dezembro de 2026 e acaba em março de 2027 é a edição 2026.</summary>
+    static int Edition => Now.Month <= 3 ? Now.Year - 1 : Now.Year;
+
+    /// <summary>Itens do evento atual já juntados (presentes ou cocos).</summary>
+    public static int Gifts => Active ? PlayerPrefs.GetInt(Current.saveKey + Edition, 0) : 0;
+
+    /// <summary>Data/hora em que o evento atual acaba.</summary>
+    static DateTime EndsAt => Is(SeasonKind.Christmas) ? new DateTime(Edition, 12, 26) : new DateTime(Edition + 1, 3, 21);
 
     public static string TimeLeftText
     {
@@ -54,32 +134,22 @@ public static class Season
         }
     }
 
-    /// <summary>Soma presentes. Retorna true se este depósito desbloqueou o carro do evento.</summary>
+    /// <summary>Soma itens do evento. Retorna true se este depósito desbloqueou o carro.</summary>
     public static bool AddGifts(int count)
     {
-        if (count <= 0 || !ChristmasActive) return false;
+        var ev = Current;
+        if (count <= 0 || ev == null) return false;
         int before = Gifts;
         int after = before + count;
-        PlayerPrefs.SetInt(GiftsKey, after);
+        PlayerPrefs.SetInt(ev.saveKey + Edition, after);
         PlayerPrefs.Save();
         if (before >= GiftGoal || after < GiftGoal) return false;
 
         var catalog = CarCatalog.Load();
-        int car = catalog != null ? catalog.IndexOfExclusive(ChristmasCarId) : -1;
+        int car = catalog != null ? catalog.IndexOfExclusive(ev.carId) : -1;
         if (car < 0 || SaveData.IsCarUnlocked(car, catalog.Get(car).price)) return false;
         SaveData.UnlockCar(car);
-        Telemetry.Log("xmas_car_unlocked");
+        Telemetry.Log(ev.telemetry);
         return true;
     }
-
-    /// <summary>Biomas da Rodovia durante o Natal: dia de neve e noite com luzes.</summary>
-    public static BiomeManager.Biome[] ChristmasBiomes => new[]
-    {
-        new BiomeManager.Biome { name = "NATAL NA NEVE", sky = new Color(0.78f, 0.85f, 0.94f), ground = new Color(0.94f, 0.96f, 0.99f),
-            leaves = new Color(0.9f, 0.94f, 0.98f), leavesDark = new Color(0.12f, 0.36f, 0.24f),
-            light = new Color(0.92f, 0.95f, 1f), lightIntensity = 1.2f, ambient = new Color(0.78f, 0.82f, 0.92f) },
-        new BiomeManager.Biome { name = "NOITE FELIZ", sky = new Color(0.06f, 0.08f, 0.22f), ground = new Color(0.55f, 0.6f, 0.75f),
-            leaves = new Color(0.55f, 0.6f, 0.72f), leavesDark = new Color(0.06f, 0.2f, 0.16f),
-            light = new Color(0.6f, 0.68f, 1f), lightIntensity = 0.55f, ambient = new Color(0.32f, 0.36f, 0.55f) },
-    };
 }

@@ -13,6 +13,10 @@ public static class AndroidBuild
 {
     const string Output = "Builds/EndlessRunner.apk";
 
+    // Chave do Tira Tinta (criada em 26/12/2026). Fora do git; toda atualização na loja precisa dela.
+    public const string Keystore = "user.keystore";
+    public const string KeyAlias = "endless-runner";
+
     [MenuItem("Endless Runner/Build Android APK (teste)")]
     public static void BuildTestApk()
     {
@@ -31,7 +35,12 @@ public static class AndroidBuild
             target = BuildTarget.Android,
             options = BuildOptions.Development,
         };
-        var report = BuildPipeline.BuildPlayer(options);
+        // APK de teste usa a chave de debug, mesmo com uma chave de loja escolhida nas configurações (pediria a senha).
+        bool customKey = PlayerSettings.Android.useCustomKeystore;
+        PlayerSettings.Android.useCustomKeystore = false;
+        BuildReport report;
+        try { report = BuildPipeline.BuildPlayer(options); }
+        finally { PlayerSettings.Android.useCustomKeystore = customKey; AssetDatabase.SaveAssets(); }
         var summary = report.summary;
         Debug.Log($"[AndroidBuild] {summary.result}: {summary.outputPath} ({summary.totalSize / (1024f * 1024f):F1} MB, {summary.totalErrors} erros)");
 
@@ -44,12 +53,12 @@ public static class AndroidBuild
     /// Gera o .aab de produção assinado para a Play Store em Builds/TiraTinta.aab.
     /// A senha NUNCA fica no projeto: vem das variáveis de ambiente
     ///   TIRATINTA_KEYSTORE_PASS (obrigatória) e TIRATINTA_KEY_PASS (opcional, padrão = a mesma),
-    ///   TIRATINTA_KEYSTORE (opcional, padrão C:/projects/trafficrush.keystore).
+    ///   TIRATINTA_KEYSTORE (opcional, padrão user.keystore na raiz do projeto).
     /// Cada envio para a loja precisa de um versionCode maior: passe -versionCode N na linha de comando.
     /// </summary>
     public static void BuildRelease()
     {
-        string keystore = Environment.GetEnvironmentVariable("TIRATINTA_KEYSTORE") ?? "C:/projects/trafficrush.keystore";
+        string keystore = Environment.GetEnvironmentVariable("TIRATINTA_KEYSTORE") ?? Path.GetFullPath(Keystore);
         string storePass = Environment.GetEnvironmentVariable("TIRATINTA_KEYSTORE_PASS");
         string keyPass = Environment.GetEnvironmentVariable("TIRATINTA_KEY_PASS") ?? storePass;
         if (!File.Exists(keystore) || string.IsNullOrEmpty(storePass))
@@ -73,10 +82,12 @@ public static class AndroidBuild
         if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
             EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
 
+        string oldKeystore = PlayerSettings.Android.keystoreName;
+        bool oldCustom = PlayerSettings.Android.useCustomKeystore;
         PlayerSettings.Android.useCustomKeystore = true;
         PlayerSettings.Android.keystoreName = keystore;
         PlayerSettings.Android.keystorePass = storePass;
-        PlayerSettings.Android.keyaliasName = "trafficrush";
+        PlayerSettings.Android.keyaliasName = KeyAlias;
         PlayerSettings.Android.keyaliasPass = keyPass;
         EditorUserBuildSettings.buildAppBundle = true;
         ResolveAndroidDependencies();
@@ -93,10 +104,11 @@ public static class AndroidBuild
         var summary = report.summary;
         Debug.Log($"[AndroidBuild] Release {summary.result}: {summary.outputPath} versão {PlayerSettings.bundleVersion} ({PlayerSettings.Android.bundleVersionCode}), {summary.totalErrors} erros");
 
-        // Não deixa a senha na memória do editor nem a configuração de assinatura no projeto.
+        // Não deixa a senha na memória do editor e devolve a configuração de assinatura do projeto.
         PlayerSettings.Android.keystorePass = "";
         PlayerSettings.Android.keyaliasPass = "";
-        PlayerSettings.Android.useCustomKeystore = false;
+        PlayerSettings.Android.keystoreName = oldKeystore;
+        PlayerSettings.Android.useCustomKeystore = oldCustom;
         if (Application.isBatchMode) EditorApplication.Exit(summary.result == BuildResult.Succeeded ? 0 : 1);
     }
 
@@ -104,7 +116,7 @@ public static class AndroidBuild
     /// O app novo precisa do próprio cadastro no Firebase e no AdMob: publicar com os do app antigo
     /// mistura os dados e pode bloquear os anúncios.
     /// </summary>
-    static bool ServicesReady()
+    public static bool ServicesReady()
     {
         const string firebase = "Assets/google-services.json";
         bool ok = true;

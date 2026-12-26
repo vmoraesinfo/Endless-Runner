@@ -16,7 +16,7 @@ public class CarCatalog : ScriptableObject
         public GameObject prefab;
         [Tooltip("Preço em moedas. -1 = exclusivo (não se compra; vem de evento ou calendário).")]
         public int price;
-        [Tooltip("Vazio = carro normal. \"natal\" = prêmio do evento de Natal; \"calendario\" = dia 7 do calendário.")]
+        [Tooltip("Vazio = carro normal. \"natal\" e \"verao\" = prêmio do evento de época; \"calendario\" = dia 7 do calendário.")]
         public string exclusive;
         [Tooltip("Pintura de fábrica (índice em Paints.All) usada quando o jogador escolhe ORIGINAL.")]
         public int factoryPaint;

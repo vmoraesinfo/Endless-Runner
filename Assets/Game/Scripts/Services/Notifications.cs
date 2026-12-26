@@ -90,8 +90,8 @@ public class Notifications : MonoBehaviour
             string dailyText = day == DailyReward.Days && DailyReward.CarPending
                 ? Loc.F("Hoje é o dia 7: o carro {0} te espera!", DailyReward.CarName)
                 : Loc.F("Dia {0} do calendário: venha pegar suas moedas.", day);
-            if (Season.ChristmasActive && Season.Gifts < Season.GiftGoal)
-                dailyText += " " + Loc.F("Faltam {0} presentes para a Picape do Noel!", Season.GiftGoal - Season.Gifts);
+            if (Season.Active && Season.Gifts < Season.GiftGoal)
+                dailyText += " " + Loc.F(Season.Current.reminder, Season.GiftGoal - Season.Gifts);
             Send(Loc.T("Recompensa diária pronta! 🎁"), dailyText, dailyAt);
 
             // Baú grátis.

@@ -157,11 +157,11 @@ public class SelectCars : MonoBehaviour
             actionButtonText.text = Loc.T("JOGAR");
             actionButton.interactable = true;
         }
-        else if (entry.exclusive == Season.ChristmasCarId)
+        else if (Season.ForCar(entry.exclusive) is Season.Info ev)
         {
-            actionButtonText.text = Season.ChristmasActive
-                ? Loc.F("<size=70%>EVENTO DE NATAL\n{0}/{1} PRESENTES</size>", Mathf.Min(Season.Gifts, Season.GiftGoal), Season.GiftGoal)
-                : Loc.T("<size=70%>EXCLUSIVO DO NATAL</size>");
+            actionButtonText.text = Season.Is(ev.kind)
+                ? Loc.F(ev.buttonGoal, Mathf.Min(Season.Gifts, Season.GiftGoal), Season.GiftGoal)
+                : Loc.T(ev.buttonOff);
             actionButton.interactable = false;
         }
         else if (entry.exclusive == DailyReward.CalendarCarId)
