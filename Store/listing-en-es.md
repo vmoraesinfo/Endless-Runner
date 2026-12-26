@@ -93,8 +93,8 @@ Partidas rápidas, controles simples y ese "solo una más". ¿Listo para atraves
 |---|---|---|---|
 | `remove_ads` | Non-consumable | R$ 9,90 | No banner / interstitials |
 | `starter_pack` | Consumable | R$ 4,90 | 3,000 coins |
-| `coins_small` | Consumable | R$ 4,90 | 2,000 coins |
-| `coins_medium` | Consumable | R$ 9,90 | 6,000 coins |
+| `coins_small` | Consumable | R$ 3,90 | 2,000 coins |
+| `coins_medium` | Consumable | R$ 8,90 | 6,000 coins |
 | `coins_large` | Consumable | R$ 19,90 | 15,000 coins |
 
 Google converts the price to each country's currency automatically ("Set prices" → use Google's conversion).

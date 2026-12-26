@@ -20,8 +20,8 @@ public class Purchases : MonoBehaviour
     // Pacotes de moedas (consumíveis): id, moedas, preço padrão exibido até a loja responder.
     public static readonly (string id, int coins, string fallback)[] CoinPacks =
     {
-        ("coins_small", 2000, "R$ 4,90"),
-        ("coins_medium", 6000, "R$ 9,90"),
+        ("coins_small", 2000, "R$ 3,90"),
+        ("coins_medium", 6000, "R$ 8,90"),
         ("coins_large", 15000, "R$ 19,90"),
     };
 
