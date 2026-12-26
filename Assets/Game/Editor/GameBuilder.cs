@@ -214,19 +214,18 @@ public static partial class GameBuilder
         EditorUtility.SetDirty(mat);
     }
 
-    // IDs do AdMob. ATENÇÃO: ainda são os do app antigo; o Tira Tinta precisa de um app novo em admob.google.com.
-    // AndroidBuild.BuildRelease bloqueia o .aab enquanto forem iguais a LegacyAdMobAppId.
+    // IDs do app "Tira Tinta" no AdMob (criado em 26/12/2026). O "Endless Runner" de lá é o app antigo.
+    // AndroidBuild.BuildRelease bloqueia o .aab se o app voltar a ser o LegacyAdMobAppId.
     public const string LegacyAdMobAppId = "ca-app-pub-2144609610465059~5642913108";
-    const string AdMobAppId = "ca-app-pub-2144609610465059~5642913108";
+    const string AdMobAppId = "ca-app-pub-2144609610465059~6630679764";
 
     static void BuildAdsSettings()
     {
         var ads = LoadOrCreate<AdsSettings>(ResDir + "/AdsSettings.asset");
         ads.androidAppId = AdMobAppId;
-        if (string.IsNullOrEmpty(ads.bannerAdUnitId) || !ads.bannerAdUnitId.StartsWith("ca-app-pub-"))
-            ads.bannerAdUnitId = "ca-app-pub-2144609610465059/7836588912";
-        if (string.IsNullOrEmpty(ads.interstitialAdUnitId)) ads.interstitialAdUnitId = "ca-app-pub-2144609610465059/3598880872";
-        if (string.IsNullOrEmpty(ads.rewardedAdUnitId)) ads.rewardedAdUnitId = "ca-app-pub-2144609610465059/7098222315";
+        ads.bannerAdUnitId = "ca-app-pub-2144609610465059/8873699722";
+        ads.interstitialAdUnitId = "ca-app-pub-2144609610465059/5261757774";
+        ads.rewardedAdUnitId = "ca-app-pub-2144609610465059/7705243230";
         EditorUtility.SetDirty(ads);
 
         // O plugin do Google lê o App ID do próprio asset de configurações; sem ele o app fecha ao abrir.
