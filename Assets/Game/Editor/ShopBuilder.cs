@@ -61,6 +61,31 @@ public static partial class GameBuilder
 
         BuildPaintPicker(ui, select);
         BuildStorePanel(canvas, ui, menus);
+        BuildOptionsPanel(canvas, ui, menus);
+    }
+
+    /// <summary>Botão "OPÇÕES" ao lado do JOGAR e painel com som, música, vibração e privacidade.</summary>
+    static void BuildOptionsPanel(Transform canvas, RectTransform ui, GarageMenus menus)
+    {
+        var old = canvas.Find("OptionsPanel");
+        if (old != null) Object.DestroyImmediate(old.gameObject);
+        var top = new Vector2(0.5f, 1);
+        var center = new Vector2(0.5f, 0.5f);
+
+        // Longe da base da tela, onde fica o banner, para ninguém tocar no anúncio sem querer.
+        Button(ui, "OptionsButton", "OPÇÕES", Neutral, new Vector2(0.5f, 0), new Vector2(433, 330), new Vector2(186, 180), 34, menus.OpenOptions);
+
+        var panel = Stretch(NewRect("OptionsPanel"), canvas);
+        panel.gameObject.AddComponent<Image>().color = Dim;
+        var card = Panel(panel, "Card", Card, center, center, Vector2.zero, new Vector2(860, 1160));
+        Text(card, "Title", "OPÇÕES", 84, TextAlignmentOptions.Center, Color.white, top, top, new Vector2(0, -110), new Vector2(760, 120));
+        menus.optSoundText = Button(card, "Sound", "SOM: LIGADO", Neutral, top, new Vector2(0, -280), new Vector2(660, 140), 46, menus.ToggleSound).GetComponentInChildren<TMP_Text>();
+        menus.optMusicText = Button(card, "Music", "MÚSICA: LIGADA", Neutral, top, new Vector2(0, -450), new Vector2(660, 140), 46, menus.ToggleMusic).GetComponentInChildren<TMP_Text>();
+        menus.optVibrationText = Button(card, "Vibration", "VIBRAÇÃO: LIGADA", Neutral, top, new Vector2(0, -620), new Vector2(660, 140), 46, menus.ToggleVibration).GetComponentInChildren<TMP_Text>();
+        menus.optPrivacyButton = Button(card, "Privacy", "PRIVACIDADE", Neutral, top, new Vector2(0, -790), new Vector2(660, 120), 40, menus.ShowPrivacy).gameObject;
+        Button(card, "Close", "FECHAR", Secondary, new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(500, 130), 52, menus.CloseOptions);
+        menus.optionsPanel = panel.gameObject;
+        panel.gameObject.SetActive(false);
     }
 
     /// <summary>Botão "LOJA" no topo e painel com as compras reais (Remover anúncios e Pacote inicial).</summary>

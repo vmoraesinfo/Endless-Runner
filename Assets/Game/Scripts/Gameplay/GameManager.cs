@@ -202,7 +202,6 @@ public class GameManager : MonoBehaviour
         ui.UpdatePowerUps(0f, 0);
         ui.RefreshStartBoosts(startBoosts, StartBoostPrices, SaveData.Coins);
         AdsManager.Instance.HideBanner();
-        Sfx.ApplyVolume();
         Music.PlayRace();
     }
 
@@ -719,8 +718,13 @@ public class GameManager : MonoBehaviour
 
     public void ToggleSound()
     {
-        SaveData.Sound = !SaveData.Sound;
-        Sfx.ApplyVolume();
+        Sfx.ToggleSound();
+        ui.ShowPause(SaveData.Vibration, SaveData.Sound);
+    }
+
+    public void ToggleMusic()
+    {
+        SaveData.Music = !SaveData.Music;
         ui.ShowPause(SaveData.Vibration, SaveData.Sound);
     }
 

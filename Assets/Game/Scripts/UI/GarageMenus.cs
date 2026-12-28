@@ -61,6 +61,7 @@ public class GarageMenus : MonoBehaviour
         missionsPanel.SetActive(false);
         if (upgradesPanel != null) upgradesPanel.SetActive(false);
         if (shopPanel != null) shopPanel.SetActive(false);
+        if (optionsPanel != null) optionsPanel.SetActive(false);
         if (toast != null) toast.gameObject.SetActive(false);
         dailyPanel.SetActive(DailyReward.Available);
         if (DailyReward.Available) RefreshDaily();
@@ -312,6 +313,61 @@ public class GarageMenus : MonoBehaviour
         if (coinPackPrices != null)
             for (int i = 0; i < coinPackPrices.Length && i < Purchases.CoinPacks.Length; i++)
                 coinPackPrices[i].text = Purchases.Instance.Price(Purchases.CoinPacks[i].id, Purchases.CoinPacks[i].fallback);
+    }
+
+    // ---------- Opções ----------
+
+    [Header("Opções")]
+    public GameObject optionsPanel;
+    public TMP_Text optSoundText;
+    public TMP_Text optMusicText;
+    public TMP_Text optVibrationText;
+    public GameObject optPrivacyButton;
+
+    public void OpenOptions()
+    {
+        Sfx.I.Click();
+        optionsPanel.SetActive(true);
+        RefreshOptions();
+    }
+
+    public void CloseOptions()
+    {
+        Sfx.I.Click();
+        optionsPanel.SetActive(false);
+    }
+
+    public void ToggleSound()
+    {
+        Sfx.ToggleSound();
+        Sfx.I.Click(); // só se ouve quando acabou de ligar
+        RefreshOptions();
+    }
+
+    public void ToggleMusic()
+    {
+        SaveData.Music = !SaveData.Music;
+        Sfx.I.Click();
+        RefreshOptions();
+    }
+
+    public void ToggleVibration()
+    {
+        SaveData.Vibration = !SaveData.Vibration;
+        Sfx.I.Click();
+        Haptics.Tap();
+        RefreshOptions();
+    }
+
+    public void ShowPrivacy() => AdsManager.Instance.ShowPrivacyOptions();
+
+    void RefreshOptions()
+    {
+        optSoundText.text = Loc.T(SaveData.Sound ? "SOM: LIGADO" : "SOM: DESLIGADO");
+        optMusicText.text = Loc.T(SaveData.Music ? "MÚSICA: LIGADA" : "MÚSICA: DESLIGADA");
+        optVibrationText.text = Loc.T(SaveData.Vibration ? "VIBRAÇÃO: LIGADA" : "VIBRAÇÃO: DESLIGADA");
+        // Só aparece para quem está em região que exige (ex.: Europa).
+        optPrivacyButton.SetActive(AdsManager.Instance.PrivacyOptionsRequired);
     }
 
     // ---------- Melhorias ----------

@@ -41,6 +41,7 @@ public static partial class GameBuilder
     static readonly Color Dim = new Color(0f, 0f, 0f, 0.65f);
     static readonly Color Card = new Color(0.08f, 0.08f, 0.09f, 1f);
     static readonly Color Pill = new Color(0.04f, 0.04f, 0.05f, 0.62f);
+    static readonly Color Plate = new Color(0.04f, 0.04f, 0.05f, 0.82f); // atrás de texto solto sobre a pista
 
     static TMP_FontAsset font;
     static Sprite roundSprite;
@@ -911,11 +912,14 @@ public static partial class GameBuilder
         var tapButton = start.gameObject.AddComponent<Button>();
         tapButton.transition = Selectable.Transition.None;
         UnityEventTools.AddPersistentListener(tapButton.onClick, gm.StartRun);
-        var tapText = Text(start, "TapText", "TOQUE PARA COMEÇAR", 76, TextAlignmentOptions.Center, Color.white,
-            bottom, bottom, new Vector2(0, 1250), new Vector2(1000, 120));
-        tapText.gameObject.AddComponent<Pulse>();
-        ui.startBestText = Text(start, "Best", "", 46, TextAlignmentOptions.Center, Gold,
-            bottom, bottom, new Vector2(0, 1150), new Vector2(900, 80));
+        // Placas escuras: o texto precisa ser lido sobre areia, neve ou o próprio carro.
+        var tapPlate = Panel(start, "TapPlate", Plate, bottom, bottom, new Vector2(0, 1255), new Vector2(960, 130));
+        tapPlate.gameObject.AddComponent<Pulse>().amount = 0.04f;
+        Text(tapPlate, "TapText", "TOQUE PARA COMEÇAR", 72, TextAlignmentOptions.Center, Color.white,
+            Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-60, -10));
+        var bestPlate = Panel(start, "BestPlate", Plate, bottom, bottom, new Vector2(0, 1134), new Vector2(560, 76));
+        ui.startBestText = Text(bestPlate, "Best", "", 44, TextAlignmentOptions.Center, Gold,
+            Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-40, -6));
         var hint = Panel(start, "TutorialHint", Pill, bottom, bottom, new Vector2(0, 930), new Vector2(940, 300));
         Icon(hint, "Left", "arrow_left", new Vector2(0, 0.5f), new Vector2(70, 60), 80);
         Icon(hint, "Right", "arrow_right", new Vector2(1, 0.5f), new Vector2(-70, 60), 80);
@@ -925,8 +929,9 @@ public static partial class GameBuilder
         Button(start, "GarageButton", "GARAGEM", Secondary, bottom, new Vector2(0, 170), new Vector2(420, 120), 46, gm.GoToGarage);
 
         // Turbinar a largada: gasta moedas antes de começar (escudo, ímã, nitro na largada).
-        ui.startBoostTitle = Text(start, "BoostTitle", "TURBINE A LARGADA", 34, TextAlignmentOptions.Center, Color.white,
-            bottom, bottom, new Vector2(0, 560), new Vector2(1000, 60));
+        var boostPlate = Panel(start, "BoostPlate", Plate, bottom, bottom, new Vector2(0, 556), new Vector2(910, 76));
+        ui.startBoostTitle = Text(boostPlate, "BoostTitle", "TURBINE A LARGADA", 36, TextAlignmentOptions.Center, Color.white,
+            Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-40, -6));
         UnityAction[] boostActions = { gm.BuyStartShield, gm.BuyStartMagnet, gm.BuyStartTurbo };
         Color[] boostColors = { Ink, Ink, Ink };
         string[] boostNames = { "StartShield", "StartMagnet", "StartTurbo" };
@@ -947,8 +952,10 @@ public static partial class GameBuilder
         Text(pCard, "Title", "PAUSADO", 90, TextAlignmentOptions.Center, Color.white, top, top, new Vector2(0, -110), new Vector2(760, 130));
         Button(pCard, "Resume", "CONTINUAR", Primary, top, new Vector2(0, -300), new Vector2(620, 140), 56, gm.Resume);
         Button(pCard, "Restart", "REINICIAR", Secondary, top, new Vector2(0, -470), new Vector2(620, 140), 56, gm.Restart);
-        var sound = Button(pCard, "Sound", "SOM: LIGADO", Neutral, top, new Vector2(0, -640), new Vector2(620, 140), 44, gm.ToggleSound);
+        var sound = Button(pCard, "Sound", "SOM: LIGADO", Neutral, top, new Vector2(-160, -640), new Vector2(300, 140), 38, gm.ToggleSound);
         ui.soundText = sound.GetComponentInChildren<TMP_Text>();
+        var music = Button(pCard, "Music", "MÚSICA: LIGADA", Neutral, top, new Vector2(160, -640), new Vector2(300, 140), 38, gm.ToggleMusic);
+        ui.musicText = music.GetComponentInChildren<TMP_Text>();
         var vib = Button(pCard, "Vibration", "VIBRAÇÃO: LIGADA", Neutral, top, new Vector2(0, -810), new Vector2(620, 140), 44, gm.ToggleVibration);
         ui.vibrationText = vib.GetComponentInChildren<TMP_Text>();
         Button(pCard, "Garage", "GARAGEM", Accent, top, new Vector2(0, -980), new Vector2(620, 140), 56, gm.GoToGarage);

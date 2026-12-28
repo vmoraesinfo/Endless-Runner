@@ -37,6 +37,7 @@ public static class SmokeTest
     static double crashRealTime;
     static int tourStep;
     static int shopStep;
+    static float optionsAt;
     static int coinsBeforeRun;
     static readonly int[] TourCars = { 6, 10, 14, 15, 18, 22 };
 
@@ -251,7 +252,34 @@ public static class SmokeTest
                     shopStep = 7;
                     return;
                 }
-                if (shopStep == 7) shop.CloseShop();
+                if (shopStep == 7)
+                {
+                    shop.CloseShop();
+                    shop.OpenOptions();
+                    if (!shop.optionsPanel.activeSelf) Fail("Painel de opções não abriu");
+                    if (!SaveData.Sound || !SaveData.Music) Fail("Som e música deveriam começar ligados");
+                    shop.ToggleMusic();
+                    if (SaveData.Music || !SaveData.Sound) Fail("Desligar a música mexeu no som (ou não desligou)");
+                    shop.ToggleMusic();
+                    shop.ToggleSound();
+                    if (SaveData.Sound || !SaveData.Music) Fail("Desligar o som mexeu na música (ou não desligou)");
+                    shop.ToggleSound();
+                    shop.ToggleMusic();
+                    BeginCapture("03i_options");
+                    shopStep = 8;
+                    optionsAt = Time.unscaledTime;
+                    return;
+                }
+                if (shopStep == 8)
+                {
+                    if (Time.unscaledTime - optionsAt < 1.5f) return;
+                    // Com a música desligada, nenhuma fonte da trilha pode estar audível.
+                    foreach (var src in GameObject.Find("Music").GetComponents<AudioSource>())
+                        if (src.isPlaying && src.volume > 0f) Fail($"Música desligada continua audível (volume {src.volume:0.00})");
+                    shop.ToggleMusic();
+                    shop.CloseOptions();
+                    shopStep = 9;
+                }
                 while (CurrentCarIndex(s) != 0) s.NextCar();
                 coinsBeforeRun = SaveData.Coins;
                 s.OnActionButton(); // carro 0 é grátis → carrega a cena Game

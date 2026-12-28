@@ -65,6 +65,17 @@ public static class SaveData
         set { PlayerPrefs.SetInt("sound", value ? 1 : 0); PlayerPrefs.Save(); }
     }
 
+    /// <summary>Música, separada do som. Quem já tinha desligado o som começa com a música desligada também.</summary>
+    public static bool Music
+    {
+        get
+        {
+            if (!PlayerPrefs.HasKey("music")) Music = Sound;
+            return PlayerPrefs.GetInt("music", 1) == 1;
+        }
+        set { PlayerPrefs.SetInt("music", value ? 1 : 0); PlayerPrefs.Save(); }
+    }
+
     public static bool TutorialDone
     {
         get => PlayerPrefs.GetInt(TutorialKey, 0) == 1;

@@ -72,10 +72,11 @@ public class Music : MonoBehaviour
 
     void Update()
     {
-        // Fade: a fonte atual sobe até o volume, a outra desce e para.
+        // Fade: a fonte atual sobe até o volume (zero com a música desligada), a outra desce e para.
+        float volume = SaveData.Music ? Volume : 0f;
         foreach (var s in new[] { a, b })
         {
-            float target = s == current ? Volume : 0f;
+            float target = s == current ? volume : 0f;
             s.volume = Mathf.MoveTowards(s.volume, target, fadeSpeed * Time.unscaledDeltaTime * Volume);
             if (s != current && s.volume <= 0f && s.isPlaying) s.Stop();
         }

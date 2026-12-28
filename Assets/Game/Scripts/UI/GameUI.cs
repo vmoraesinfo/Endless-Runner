@@ -54,6 +54,7 @@ public class GameUI : MonoBehaviour
     [Header("Pausa")]
     public TMP_Text vibrationText;
     public TMP_Text soundText;
+    public TMP_Text musicText;
     public GameObject privacyButton;
 
     [Header("Fim de jogo")]
@@ -80,6 +81,7 @@ public class GameUI : MonoBehaviour
         SetOnly(startPanel);
         hudPanel.SetActive(true);
         startBestText.text = best > 0 ? Loc.F("RECORDE: {0:N0} pts", best) : "";
+        startBestText.transform.parent.gameObject.SetActive(best > 0); // a placa some junto com o texto
         // Dica de controle só aparece até o jogador completar a primeira partida.
         tutorialHint.SetActive(showTutorial);
     }
@@ -131,6 +133,7 @@ public class GameUI : MonoBehaviour
         SetOnly(pausePanel);
         vibrationText.text = Loc.T(vibration ? "VIBRAÇÃO: LIGADA" : "VIBRAÇÃO: DESLIGADA");
         soundText.text = Loc.T(sound ? "SOM: LIGADO" : "SOM: DESLIGADO");
+        musicText.text = Loc.T(SaveData.Music ? "MÚSICA: LIGADA" : "MÚSICA: DESLIGADA");
         // Só aparece para quem está em região que exige (ex.: Europa).
         privacyButton.SetActive(AdsManager.Instance.PrivacyOptionsRequired);
     }

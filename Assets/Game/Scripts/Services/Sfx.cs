@@ -29,7 +29,13 @@ public class Sfx : MonoBehaviour
         }
     }
 
-    public static void ApplyVolume() => AudioListener.volume = SaveData.Sound ? 1f : 0f;
+    /// <summary>Liga/desliga os efeitos (a música tem a própria opção).</summary>
+    public static void ToggleSound()
+    {
+        _ = SaveData.Music; // grava a preferência da música antes de o som mudar
+        SaveData.Sound = !SaveData.Sound;
+        if (!SaveData.Sound) StopEngine();
+    }
 
     public static void StopEngine()
     {
@@ -38,7 +44,6 @@ public class Sfx : MonoBehaviour
 
     void Awake()
     {
-        ApplyVolume();
         voices = new AudioSource[8];
         for (int i = 0; i < voices.Length; i++)
         {
@@ -123,6 +128,7 @@ public class Sfx : MonoBehaviour
 
     void Play(AudioClip clip, float volume, float pitch = 1f)
     {
+        if (!SaveData.Sound) return;
         var v = voices[nextVoice];
         nextVoice = (nextVoice + 1) % voices.Length;
         v.pitch = pitch;
@@ -141,6 +147,7 @@ public class Sfx : MonoBehaviour
     /// <summary>Liga/desliga o motor. speed01 = 0 (devagar) a 1 (máximo).</summary>
     public void Engine(bool on, float speed01)
     {
+        on &= SaveData.Sound;
         if (on && !engine.isPlaying) engine.Play();
         engine.volume = Mathf.MoveTowards(engine.volume, on ? 0.25f : 0f, Time.unscaledDeltaTime * 2f);
         engine.pitch = Mathf.Lerp(0.8f, 1.9f, speed01);
