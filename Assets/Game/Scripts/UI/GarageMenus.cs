@@ -49,6 +49,7 @@ public class GarageMenus : MonoBehaviour
     public GameObject eventRoot;
     public TMP_Text eventText;
     public Image eventFill;
+    public Image eventPhoto;
 
     [Header("Aviso")]
     public TMP_Text toast;
@@ -84,7 +85,7 @@ public class GarageMenus : MonoBehaviour
         bool nextCarShown = garage != null && garage.nextCarRoot != null && garage.nextCarRoot.activeSelf;
         bool showEvent = !nextCarShown || Time.unscaledTime % 8f < 4f;
         eventGroup.alpha = Mathf.MoveTowards(eventGroup.alpha, showEvent ? 1f : 0f, Time.unscaledDeltaTime * 4f);
-        eventGroup.blocksRaycasts = eventGroup.interactable = eventGroup.alpha > 0.5f;
+        eventGroup.blocksRaycasts = eventGroup.alpha > 0.5f; // sem mexer em interactable: ele escurece os botões
     }
 
     void Update()
@@ -209,6 +210,11 @@ public class GarageMenus : MonoBehaviour
         eventRoot.SetActive(car >= 0);
         if (car < 0) return;
         eventRoot.GetComponent<Image>().color = ev.barColor;
+        if (eventPhoto != null)
+        {
+            eventPhoto.sprite = Resources.Load<Sprite>("EventCar_" + ev.carId); // foto feita pelo BrandingBuilder
+            eventPhoto.enabled = eventPhoto.sprite != null;
+        }
         bool owned = SaveData.IsCarUnlocked(car, catalog.Get(car).price);
         int gifts = Mathf.Min(Season.Gifts, Season.GiftGoal);
         eventFill.fillAmount = gifts / (float)Season.GiftGoal;

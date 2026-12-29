@@ -85,6 +85,18 @@ public static class BrandingBuilder
         Debug.Log("[Branding] Ícone, logo e arte da loja gerados e aplicados ao app.");
     }
 
+    /// <summary>Foto de um carro com fundo transparente e contorno de adesivo, para usar na interface.</summary>
+    public static void SaveCarPhoto(string prefab, int paint, string pngPath)
+    {
+        bool async = ShaderUtil.allowAsyncCompilation;
+        ShaderUtil.allowAsyncCompilation = false;
+        var car = Trim(ShootCar(prefab, paint, -32f, 0f));
+        SavePng(Shrink(Sticker(FitInto(car, 1024, 704, new Rect(50, 50, 924, 604)), 22f, 0f), 4), pngPath, true);
+        ShaderUtil.allowAsyncCompilation = async;
+        AssetDatabase.ImportAsset(pngPath);
+        Import(pngPath, true);
+    }
+
     static void Import(string path, bool sprite)
     {
         var importer = (TextureImporter)AssetImporter.GetAtPath(path);

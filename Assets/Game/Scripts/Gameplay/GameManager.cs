@@ -31,10 +31,13 @@ public class GameManager : MonoBehaviour
     public ParticleSystem paintEffect;
 
     [Header("Velocidade (m/s)")]
-    public float startSpeed = 20f;
+    public float startSpeed = 27f;
     public float maxSpeed = 50f;
-    [Tooltip("Quanto a velocidade sobe por segundo.")]
-    public float acceleration = 0.45f;
+    [Tooltip("Quanto a velocidade sobe por segundo na largada e já perto da máxima (chega ao máximo em ~44 s).")]
+    public float acceleration = 0.85f;
+    public float accelerationAtMax = 0.3f;
+    [Tooltip("Até esta distância o trânsito ainda está ficando pesado: começo rápido, mas justo.")]
+    public float trafficWarmupDistance = 500f;
 
     [Header("Raspão e combo")]
     [Tooltip("Troca de faixa até este tempo antes de passar pelo carro conta como raspão.")]
@@ -220,12 +223,12 @@ public class GameManager : MonoBehaviour
         UpdateSlowMo();
 
         float dt = Time.deltaTime;
-        BaseSpeed = Mathf.Min(maxSpeed, BaseSpeed + acceleration * dt);
+        BaseSpeed = Mathf.Min(maxSpeed, BaseSpeed + Mathf.Lerp(acceleration, accelerationAtMax, Difficulty) * dt);
         float step = Speed * dt;
         player.MoveForward(step);
         points += step * Multiplier * EventScoreFactor;
         UpdateEvent(dt);
-        traffic.Tick(dt, Speed, Difficulty);
+        traffic.Tick(dt, Speed, Difficulty * Mathf.Clamp01(Distance / trafficWarmupDistance));
         cameraFollow.SetSpeed01(Difficulty);
         if (biomes != null) biomes.UpdateDistance(Distance);
 

@@ -38,7 +38,7 @@ public class CameraFollow : MonoBehaviour
     public void SetBoost(bool on) => boost = on;
 
     /// <summary>
-    /// Linhas de velocidade: cheias no nitro e, sem nitro, aparecendo aos poucos a partir de 40% da velocidade máxima
+    /// Linhas de velocidade: cheias no nitro e, sem nitro, aparecendo aos poucos a partir de 15% da velocidade máxima
     /// (sensação de velocidade crescente ao longo da corrida).
     /// </summary>
     void UpdateSpeedLines()
@@ -46,7 +46,7 @@ public class CameraFollow : MonoBehaviour
         if (speedLines == null) return;
         var em = speedLines.emission;
         if (linesRate < 0f) linesRate = em.rateOverTimeMultiplier;
-        float k = boost ? 1f : Mathf.InverseLerp(0.4f, 1f, speed01) * 0.45f;
+        float k = boost ? 1f : Mathf.InverseLerp(0.15f, 1f, speed01) * 0.45f;
         em.rateOverTimeMultiplier = linesRate * k;
         if (k > 0.01f && !speedLines.isPlaying) speedLines.Play();
         else if (k <= 0.01f && speedLines.isPlaying) speedLines.Stop();

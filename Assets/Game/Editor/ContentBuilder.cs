@@ -412,12 +412,17 @@ public static partial class GameBuilder
             biomes = new[]
             {
                 new BiomeManager.Biome { name = "CIDADE", sky = new Color(0.66f, 0.80f, 0.93f), ground = Color.white,
-                    leaves = new Color(0.36f, 0.62f, 0.3f), leavesDark = new Color(0.2f, 0.45f, 0.28f) },
+                    leaves = new Color(0.36f, 0.62f, 0.3f), leavesDark = new Color(0.2f, 0.45f, 0.28f),
+                    hills = new Color(0.38f, 0.5f, 0.66f), hillHeight = 0f, city = 1f },
                 new BiomeManager.Biome { name = "ENTARDECER", sky = new Color(0.98f, 0.66f, 0.45f), ground = Color.white,
                     leaves = new Color(0.45f, 0.55f, 0.3f), leavesDark = new Color(0.3f, 0.4f, 0.25f),
+                    zenith = new Color(0.4f, 0.24f, 0.55f), hills = new Color(0.45f, 0.25f, 0.42f), sunColor = new Color(1f, 0.9f, 0.45f),
+                    sun = new Vector3(-6f, 6f, 2.2f), clouds = new Color(1f, 0.74f, 0.64f, 0.9f), hillHeight = 0f, city = 1f,
                     light = new Color(1f, 0.75f, 0.55f), lightIntensity = 1.1f, ambient = new Color(0.8f, 0.6f, 0.55f) },
                 new BiomeManager.Biome { name = "CIDADE À NOITE", sky = new Color(0.08f, 0.09f, 0.2f), ground = Color.white,
                     leaves = new Color(0.1f, 0.25f, 0.18f), leavesDark = new Color(0.06f, 0.18f, 0.14f),
+                    zenith = new Color(0.02f, 0.02f, 0.1f), hills = new Color(0.03f, 0.04f, 0.12f), sunColor = new Color(0.98f, 0.96f, 0.82f),
+                    clouds = new Color(0.25f, 0.28f, 0.45f, 0.35f), stars = 1f, hillHeight = 0f, city = 1f,
                     light = new Color(0.6f, 0.65f, 1f), lightIntensity = 0.5f, ambient = new Color(0.3f, 0.32f, 0.5f) },
             },
             traffic = BuildCityTraffic(),

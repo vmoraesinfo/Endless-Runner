@@ -33,8 +33,8 @@ public static class Season
     {
         kind = SeasonKind.Christmas, carId = "natal", saveKey = "xmas_gifts_", telemetry = "xmas_car_unlocked",
         popupTitle = "FELIZ NATAL!", popupText = "pegue os presentes",
-        barGoal = "NATAL: {0}/{1} PRESENTES = PICAPE DO NOEL  <size=80%>{2}</size>",
-        barWon = "NATAL: PICAPE DO NOEL CONQUISTADA!  <size=80%>{0}</size>",
+        barGoal = "PICAPE DO NOEL  {0}/{1} PRESENTES\n<size=75%>NATAL: {2}</size>",
+        barWon = "PICAPE DO NOEL CONQUISTADA!\n<size=75%>NATAL: {0}</size>",
         buttonGoal = "<size=70%>EVENTO DE NATAL\n{0}/{1} PRESENTES</size>", buttonOff = "<size=70%>EXCLUSIVO DO NATAL</size>",
         carUnlocked = "PICAPE DO NOEL LIBERADA NA GARAGEM!",
         gained = "+{0} presentes", gainedGoal = "+{0} presentes   ({1}/{2} para a Picape do Noel)",
@@ -44,9 +44,12 @@ public static class Season
         {
             new BiomeManager.Biome { name = "NATAL NA NEVE", sky = new Color(0.78f, 0.85f, 0.94f), ground = new Color(0.94f, 0.96f, 0.99f),
                 leaves = new Color(0.9f, 0.94f, 0.98f), leavesDark = new Color(0.12f, 0.36f, 0.24f),
+                zenith = new Color(0.36f, 0.58f, 0.86f), hills = new Color(0.62f, 0.74f, 0.88f), sunColor = new Color(1f, 0.97f, 0.85f), hillHeight = 1.2f,
                 light = new Color(0.92f, 0.95f, 1f), lightIntensity = 1.2f, ambient = new Color(0.78f, 0.82f, 0.92f) },
             new BiomeManager.Biome { name = "NOITE FELIZ", sky = new Color(0.06f, 0.08f, 0.22f), ground = new Color(0.55f, 0.6f, 0.75f),
                 leaves = new Color(0.55f, 0.6f, 0.72f), leavesDark = new Color(0.06f, 0.2f, 0.16f),
+                zenith = new Color(0.02f, 0.02f, 0.1f), hills = new Color(0.2f, 0.26f, 0.46f), sunColor = new Color(0.96f, 0.96f, 0.86f),
+                clouds = new Color(0.3f, 0.35f, 0.55f, 0.35f), stars = 1f, hillHeight = 1.2f,
                 light = new Color(0.6f, 0.68f, 1f), lightIntensity = 0.55f, ambient = new Color(0.32f, 0.36f, 0.55f) },
         },
     };
@@ -55,8 +58,8 @@ public static class Season
     {
         kind = SeasonKind.Summer, carId = "verao", saveKey = "summer_items_", telemetry = "summer_car_unlocked",
         popupTitle = "É VERÃO!", popupText = "pegue os cocos",
-        barGoal = "VERÃO: {0}/{1} COCOS = JIPE DA PRAIA  <size=80%>{2}</size>",
-        barWon = "VERÃO: JIPE DA PRAIA CONQUISTADO!  <size=80%>{0}</size>",
+        barGoal = "JIPE DA PRAIA  {0}/{1} COCOS\n<size=75%>VERÃO: {2}</size>",
+        barWon = "JIPE DA PRAIA CONQUISTADO!\n<size=75%>VERÃO: {0}</size>",
         buttonGoal = "<size=70%>EVENTO DE VERÃO\n{0}/{1} COCOS</size>", buttonOff = "<size=70%>EXCLUSIVO DO VERÃO</size>",
         carUnlocked = "JIPE DA PRAIA LIBERADO NA GARAGEM!",
         gained = "+{0} cocos", gainedGoal = "+{0} cocos   ({1}/{2} para o Jipe da Praia)",
@@ -66,12 +69,17 @@ public static class Season
         {
             new BiomeManager.Biome { name = "PRAIA", sky = new Color(0.45f, 0.82f, 0.97f), ground = new Color(0.97f, 0.87f, 0.62f),
                 leaves = new Color(0.25f, 0.68f, 0.28f), leavesDark = new Color(0.14f, 0.5f, 0.28f),
+                zenith = new Color(0.05f, 0.42f, 0.86f), hills = new Color(0.16f, 0.56f, 0.55f), hillHeight = 0.75f,
                 light = new Color(1f, 0.97f, 0.88f), lightIntensity = 1.4f, ambient = new Color(0.78f, 0.82f, 0.85f) },
             new BiomeManager.Biome { name = "PÔR DO SOL", sky = new Color(1f, 0.6f, 0.42f), ground = new Color(0.93f, 0.7f, 0.5f),
                 leaves = new Color(0.3f, 0.45f, 0.22f), leavesDark = new Color(0.2f, 0.34f, 0.24f),
+                zenith = new Color(0.42f, 0.22f, 0.55f), hills = new Color(0.5f, 0.24f, 0.42f), sunColor = new Color(1f, 0.9f, 0.45f),
+                sun = new Vector3(-5f, 4.2f, 2.4f), clouds = new Color(1f, 0.72f, 0.62f, 0.9f), hillHeight = 0.6f,
                 light = new Color(1f, 0.76f, 0.55f), lightIntensity = 1.2f, ambient = new Color(0.8f, 0.6f, 0.6f) },
             new BiomeManager.Biome { name = "LUAU", sky = new Color(0.08f, 0.1f, 0.28f), ground = new Color(0.42f, 0.4f, 0.44f),
                 leaves = new Color(0.1f, 0.3f, 0.2f), leavesDark = new Color(0.07f, 0.2f, 0.16f),
+                zenith = new Color(0.02f, 0.02f, 0.12f), hills = new Color(0.03f, 0.05f, 0.16f), sunColor = new Color(0.98f, 0.96f, 0.82f),
+                clouds = new Color(0.25f, 0.28f, 0.5f, 0.35f), stars = 1f, hillHeight = 0.75f,
                 light = new Color(0.62f, 0.68f, 1f), lightIntensity = 0.6f, ambient = new Color(0.32f, 0.34f, 0.52f) },
         },
     };

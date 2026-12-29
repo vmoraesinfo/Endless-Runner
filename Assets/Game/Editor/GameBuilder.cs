@@ -67,6 +67,8 @@ public static partial class GameBuilder
         BuildMapCatalog(segment, citySegment, BuildRoadworks());
         StripCarColliders();
         BuildExclusiveCars();
+        foreach (var car in ExclusiveCars)
+            if (Season.ForCar(car.exclusive) != null) BrandingBuilder.SaveCarPhoto(car.path, car.paint, $"{ResDir}/EventCar_{car.exclusive}.png");
         BuildGarage();
         BuildGameScene(mats, coin, segment, pickups);
         ConfigureProject();
@@ -198,6 +200,21 @@ public static partial class GameBuilder
         m.flame = Mat("Flame", new Color(1f, 0.55f, 0.1f), null, null, null, 0f, 0f, new Color(2f, 0.8f, 0.1f));
         m.speedLine = Mat("SpeedLine", Color.white, null, null, null, 0f, 0f, new Color(1.5f, 1.5f, 1.5f));
         return m;
+    }
+
+    static Material SkyMaterial()
+    {
+        const string path = MatDir + "/Sky.mat";
+        var shader = AssetDatabase.LoadAssetAtPath<Shader>(Root + "/Shaders/Sky.shader");
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat == null)
+        {
+            mat = new Material(shader);
+            AssetDatabase.CreateAsset(mat, path);
+        }
+        mat.shader = shader;
+        EditorUtility.SetDirty(mat);
+        return mat;
     }
 
     static void MakeTransparent(Material mat)
@@ -635,7 +652,7 @@ public static partial class GameBuilder
 
         // Faixa do evento de época: no mesmo lugar da barra "Próximo carro", revezando com ela (GarageMenus).
         // Fica no alto para não cobrir o carro nem as setas. Toque mostra o carro do evento.
-        var ev = Place(NewRect("EventBar"), ui, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -640), new Vector2(880, 100));
+        var ev = Place(NewRect("EventBar"), ui, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -655), new Vector2(880, 130));
         ev.gameObject.AddComponent<CanvasGroup>();
         var evImg = ev.gameObject.AddComponent<Image>();
         evImg.sprite = roundSprite;
@@ -644,11 +661,17 @@ public static partial class GameBuilder
         var evButton = ev.gameObject.AddComponent<Button>();
         UnityEventTools.AddPersistentListener(evButton.onClick, menus.ShowEventCar);
         menus.eventText = Text(ev, "Label", "EVENTO", 30, TextAlignmentOptions.Center, Color.white,
-            new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(860, 50), new Vector2(0.5f, 1));
+            new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(24, -4), new Vector2(510, 86), new Vector2(0.5f, 1));
         menus.eventText.enableAutoSizing = true;
         menus.eventText.fontSizeMin = 18;
-        menus.eventText.fontSizeMax = 30;
-        menus.eventFill = Bar(ev, "Progress", new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(820, 26), new Color(0f, 0f, 0f, 0.35f), new Color(0.3f, 0.95f, 0.45f));
+        menus.eventText.fontSizeMax = 32;
+        menus.eventFill = Bar(ev, "Progress", new Vector2(0.5f, 0), new Vector2(24, 26), new Vector2(500, 24), new Color(0f, 0f, 0f, 0.35f), new Color(0.3f, 0.95f, 0.45f));
+        // Foto do carro à esquerda e botão VER à direita: deixam claro qual é o prêmio e que dá para tocar.
+        menus.eventPhoto = Place(NewRect("Photo"), ev, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(98, 4), new Vector2(200, 138)).gameObject.AddComponent<Image>();
+        menus.eventPhoto.preserveAspect = true;
+        menus.eventPhoto.raycastTarget = false;
+        Button(ev, "View", "VER", Primary, new Vector2(1, 0.5f), new Vector2(-85, 4), new Vector2(140, 84), 38, menus.ShowEventCar)
+            .GetComponentInChildren<TMP_Text>().rectTransform.sizeDelta = new Vector2(-10, -10);
         menus.eventRoot = ev.gameObject;
 
         // Aviso flutuante ("+230 MOEDAS!"), acima de todos os painéis.
@@ -732,8 +755,11 @@ public static partial class GameBuilder
         var camGo = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener));
         camGo.tag = "MainCamera";
         var cam = camGo.GetComponent<Camera>();
-        cam.clearFlags = CameraClearFlags.SolidColor;
+        // O céu fica na câmera e não em RenderSettings.skybox, para não mudar os reflexos dos carros.
+        cam.clearFlags = CameraClearFlags.Skybox;
         cam.backgroundColor = Sky;
+        var skyMat = SkyMaterial();
+        camGo.AddComponent<Skybox>().material = skyMat;
         cam.nearClipPlane = 0.3f;
         cam.farClipPlane = 220f;
         cam.fieldOfView = 60f;
@@ -804,6 +830,7 @@ public static partial class GameBuilder
         biomes.track = track.transform;
         biomes.cam = cam;
         biomes.sun = light;
+        biomes.skyMaterial = skyMat;
         biomes.grass = m.grass;
         biomes.leaves = m.leaves;
         biomes.leavesDark = m.leavesDark;

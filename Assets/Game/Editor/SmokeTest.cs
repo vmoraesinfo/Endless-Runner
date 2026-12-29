@@ -215,6 +215,7 @@ public static class SmokeTest
                         var bar = shop.eventRoot.GetComponent<CanvasGroup>();
                         if (bar != null) bar.alpha = 1f;
                     }
+                    if (Season.Active && (shop.eventPhoto == null || shop.eventPhoto.sprite == null)) Fail("Faixa do evento sem a foto do carro");
                     BeginCapture("03e_garage_event");
                     shopStep = 4;
                     return;
@@ -344,6 +345,8 @@ public static class SmokeTest
                 if (gm.NitrosUsed == 0) Fail("Nitro nunca foi usado em 45s");
                 if (gm.Score < 500) Fail("Score baixo demais depois de 45s");
                 if (gm.RunCoins == 0) Fail("Nenhuma moeda coletada em 45s");
+                // Começo rápido: larga em 27 e com 45 s já está praticamente no máximo.
+                if (gm.startSpeed < 25f || gm.BaseSpeed < gm.maxSpeed * 0.9f) Fail($"Corrida lenta demais: larga em {gm.startSpeed}, aos 45s está em {gm.BaseSpeed:F1}");
                 BeginCapture("07_run_fast");
                 Next();
                 break;
